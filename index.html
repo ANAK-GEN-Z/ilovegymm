@@ -8534,6 +8534,17 @@
       body.tm-panel-open #tb {
         display: none !important;
       }
+      @media (max-width: 720px) {
+        body.tm-panel-open #nav {
+          display: none !important;
+        }
+        body.tm-panel-open #tm {
+          bottom: 10px !important;
+        }
+        body.tm-panel-open #aiFloatPanel {
+          max-height: min(68dvh, calc(100dvh - 24px)) !important;
+        }
+      }
       /* Riwayat Chat AI (Coach Mochi) */
       #aiHistDrawer {
         flex-shrink: 0;
@@ -8692,6 +8703,51 @@
           box-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.75) !important;
         }
       }
+      .btn[hidden],
+      input[hidden],
+      [hidden] {
+        display: none !important;
+      }
+      /* Kalkulator Piringan Barbel Visual */
+      .plate-stage {
+        margin-top: 12px;
+        padding: 14px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: rgba(0, 0, 0, 0.28);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-height: 92px;
+        overflow-x: auto;
+      }
+      .plate-bar {
+        height: 10px;
+        min-width: 44px;
+        flex: 1;
+        max-width: 90px;
+        border-radius: 99px;
+        background: linear-gradient(180deg, #e2e8f0, #64748b);
+      }
+      .plate-collar {
+        width: 8px;
+        height: 24px;
+        border-radius: 3px;
+        background: #94a3b8;
+        flex: none;
+      }
+      .plate-disc {
+        flex: none;
+        display: grid;
+        place-items: center;
+        border-radius: 5px;
+        font-size: 9px;
+        font-weight: 800;
+        color: #fff;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 10px rgba(0, 0, 0, 0.45);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+      }
     </style>
   </head>
   <body>
@@ -8806,10 +8862,10 @@
           <div class="streak-hub-overview" id="streakHubOverview"></div>
         </div>
         <div class="card">
-          <h2>Teman latihan</h2>
+          <h2>Teman latihan 🤝</h2>
           <p class="sub">
-            Cari teman dengan username atau buka tautan profilnya untuk melihat
-            hasil latihan yang mereka bagikan.
+            Cari partner nge-gym pakai username atau tautan profil—pantau progres
+            bareng biar makin semangat dan nggak gampang bolos!
           </p>
           <form class="row" id="friendForm" style="flex-wrap: nowrap">
             <input
@@ -8836,9 +8892,9 @@
         <div class="card">
           <div class="row" style="justify-content: space-between">
             <div>
-              <h2>Playlist gym</h2>
+              <h2>Playlist gym 🎵</h2>
               <p class="sub">
-                Naikkan fokus latihan—ketuk Putar untuk langsung memutar lagu di
+                Biar angkatan makin enteng—ketuk Putar untuk langsung gas lagu di
                 YouTube atau Spotify tanpa perlu mengunduh.
               </p>
             </div>
@@ -8867,16 +8923,19 @@
       </section>
       <section id="galeri">
         <div class="card">
-          <h2>Progres & kenangan</h2>
+          <h2>Progres &amp; kenangan 📸</h2>
           <p class="sub">
-            Dokumentasikan transformasi before–after dan momen latihanmu. Ketuk
-            foto untuk menulis catatan progres atau menghapusnya.
+            Abadikan transformasi badan, pose kaca, rekor PR, sampai momen kocak
+            habis Leg Day. Ketuk foto untuk kasih caption bebas sesukamu!
           </p>
           <div class="row">
             <div class="row" id="gf" style="gap: 6px"></div>
             <select id="gt" aria-label="Jenis foto">
               <option>Progres</option>
-              <option>Kenangan</option></select
+              <option>Kenangan</option>
+              <option>PR / Rekor</option>
+              <option>Pose Kaca</option>
+              <option>Kocak / Meme</option></select
             ><label class="btn" style="margin: 0; cursor: pointer"
               >+ Tambah foto<input
                 type="file"
@@ -9801,6 +9860,31 @@
               <div class="calc-zones" id="bmiStats"></div>
             </div>
           </div>
+          <div class="calc-box" style="margin-top: 14px">
+            <div class="row" style="justify-content: space-between; align-items: center; gap: 8px">
+              <div>
+                <b style="display: block; font-size: 14px; color: #fff">🏋️ Kalkulator Piringan Barbel (Visual)</b>
+                <small style="color: var(--mute); font-size: 12px">Biar nggak bingung pasang plat berapa kg di tiap sisi barbel</small>
+              </div>
+              <span class="chip" id="plateSummaryChip">Tiap sisi: 20 + 5 kg</span>
+            </div>
+            <div class="row" style="margin-top: 10px">
+              <div style="flex: 1; min-width: 130px">
+                <label for="plateTotal">Target Total Beban (kg)</label>
+                <input type="number" id="plateTotal" value="70" min="20" max="400" step="2.5" />
+              </div>
+              <div style="flex: 1; min-width: 130px">
+                <label for="plateBar">Berat Barbel (kg)</label>
+                <select id="plateBar">
+                  <option value="20" selected>20 kg (Olympic Standar)</option>
+                  <option value="15">15 kg (Olympic Wanita)</option>
+                  <option value="10">10 kg (Bar Pendek)</option>
+                  <option value="0">0 kg (Smith / Tanpa Bar)</option>
+                </select>
+              </div>
+            </div>
+            <div class="plate-stage" id="plateStage" aria-label="Visual piringan barbel"></div>
+          </div>
         </div>
         <div class="two">
           <div class="card">
@@ -9965,11 +10049,18 @@
         style="
           width: 100%;
           border-radius: 16px;
-          max-height: 60vh;
+          max-height: 54vh;
           object-fit: contain;
         "
-      /><label for="lc">Keterangan</label
-      ><input type="text" id="lc" placeholder="Misal: minggu ke-4, 62 kg" />
+      /><label for="lc">Keterangan / Caption Bebas</label
+      ><input type="text" id="lc" placeholder="Tulis caption bebas atau pilih ide kocak di bawah..." />
+      <div class="row" id="lbFunny" style="gap: 6px; margin-top: 8px">
+        <button type="button" class="chip" data-cap="Otot belum kelihatan, yang penting foto dulu 😂">😂 Foto dulu</button>
+        <button type="button" class="chip" data-cap="Besok jalan kayak pinguin habis Leg Day 🐧">🐧 Leg Day</button>
+        <button type="button" class="chip" data-cap="Pulang capek tetap gasss demi Cost-per-Session Rp20rb! 💸">💸 Demi hemat</button>
+        <button type="button" class="chip" data-cap="Niatnya diet ketat, pulangnya nyari es teh jumbo 🥤">🥤 Es teh</button>
+        <button type="button" class="chip" id="lbRandCap">🎲 Acak Kocak</button>
+      </div>
       <div class="row" style="margin-top: 14px; justify-content: space-between">
         <button class="btn ghost" id="ld">Hapus foto</button
         ><button class="btn" id="lx">Tutup</button>
@@ -12066,8 +12157,18 @@
       };
       let GF = "Semua",
         LBi = null;
+      const GAL_CATS = ["Semua", "Progres", "Kenangan", "PR / Rekor", "Pose Kaca", "Kocak / Meme"];
+      const FUNNY_CAPS = [
+        "Otot belum kelihatan, yang penting foto dulu 😂",
+        "Besok jalan kayak pinguin habis Leg Day 🐧",
+        "Pulang capek tetap gasss demi Cost-per-Session Rp20rb! 💸",
+        "Niatnya diet ketat, pulangnya nyari es teh jumbo 🥤",
+        "Angkatannya ringan tapi ekspresinya kayak angkat 200 kg 😤",
+        "Hadir dulu, hebat belakangan — yang penting streak aman 🔥",
+        "Keringat banjir, dompet tetap tersenyum 🐼",
+      ];
       function galR() {
-        $("gf").innerHTML = ["Semua", "Progres", "Kenangan"]
+        $("gf").innerHTML = GAL_CATS
           .map(
             (c) =>
               `<button class="chip ${GF === c ? "on" : ""}" data-f="${c}">${c}</button>`,
@@ -12088,9 +12189,9 @@
         $("gg").innerHTML = L.length
           ? L.map(
               (p) =>
-                `<button class="gt" data-id="${p.id}" aria-label="Buka foto"><img src="${p.src}" alt="${esc(p.c || p.t)}"><b>${p.t}</b></button>`,
+                `<button class="gt" data-id="${p.id}" aria-label="Buka foto"><img src="${p.src}" alt="${esc(p.c || p.t)}"><b>${p.t}</b>${p.c ? `<span style="position:absolute;left:8px;right:8px;bottom:34px;background:rgba(0,0,0,0.68);color:#fff;font-size:10.5px;padding:4px 8px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left">${esc(p.c)}</span>` : ""}</button>`,
             ).join("")
-          : '<div class="card" style="grid-column:1/-1;text-align:center"><div class="flex">💪</div><p class="sub">Belum ada foto. Tambah foto progres atau kenangan pertamamu.</p></div>';
+          : '<div class="card" style="grid-column:1/-1;text-align:center"><div class="flex">💪</div><p class="sub">Belum ada foto di kategori ini. Gas tambah foto progres, pose kaca, atau momen kocakmu!</p></div>';
         $("gg")
           .querySelectorAll(".gt")
           .forEach(
@@ -12104,6 +12205,17 @@
               }),
           );
       }
+      document.querySelectorAll("[data-cap]").forEach((btn) => {
+        btn.onclick = () => {
+          $("lc").value = btn.dataset.cap;
+          $("lc").dispatchEvent(new Event("input"));
+        };
+      });
+      $("lbRandCap")?.addEventListener("click", () => {
+        const pick = FUNNY_CAPS[Math.floor(Math.random() * FUNNY_CAPS.length)];
+        $("lc").value = pick;
+        $("lc").dispatchEvent(new Event("input"));
+      });
       $("gu").onchange = (e) => {
         const files = [...e.target.files].slice(0, 3);
         if (PH.list.length >= 24) {
@@ -12143,7 +12255,10 @@
         $("lb").close();
         galR();
       };
-      $("lx").onclick = () => $("lb").close();
+      $("lx").onclick = () => {
+        $("lb").close();
+        galR();
+      };
       if (!S.songs)
         S.songs = [
           ["Just Dance", "Lady Gaga"],
@@ -15006,6 +15121,55 @@
 
         $("rmW")?.addEventListener("input", calcMetricsR);
         $("rmR")?.addEventListener("input", calcMetricsR);
+
+        function plateCalcR() {
+          const stage = $("plateStage");
+          const chip = $("plateSummaryChip");
+          if (!stage || !chip) return;
+          const total = Math.max(0, parseFloat($("plateTotal")?.value || "70") || 0);
+          const bar = Math.max(0, parseFloat($("plateBar")?.value || "20") || 0);
+          let perSide = Math.max(0, (total - bar) / 2);
+
+          const PLATES = [
+            { w: 25, h: 68, wi: 18, bg: "#ef4444", fg: "#fff" },
+            { w: 20, h: 64, wi: 16, bg: "#3b82f6", fg: "#fff" },
+            { w: 15, h: 58, wi: 15, bg: "#eab308", fg: "#111" },
+            { w: 10, h: 52, wi: 14, bg: "#22c55e", fg: "#052e16" },
+            { w: 5, h: 44, wi: 13, bg: "#f8fafc", fg: "#0f172a" },
+            { w: 2.5, h: 36, wi: 12, bg: "#334155", fg: "#fff" },
+            { w: 1.25, h: 30, wi: 11, bg: "#64748b", fg: "#fff" },
+          ];
+          const chosen = [];
+          for (const p of PLATES) {
+            while (perSide + 0.001 >= p.w && chosen.length < 10) {
+              chosen.push(p);
+              perSide -= p.w;
+            }
+          }
+          const loadedEach = chosen.reduce((a, b) => a + b.w, 0);
+          const actualTotal = bar + loadedEach * 2;
+          chip.textContent = chosen.length
+            ? `Tiap sisi: ${chosen.map((p) => p.w).join(" + ")} kg (Total ${actualTotal} kg)`
+            : `Hanya barbel kosong (${bar} kg)`;
+
+          const discsHtml = chosen
+            .map(
+              (p) =>
+                `<span class="plate-disc" title="${p.w} kg" style="width:${p.wi}px;height:${p.h}px;background:${p.bg};color:${p.fg}">${p.w}</span>`,
+            )
+            .join("");
+          const discsLeft = [...chosen]
+            .reverse()
+            .map(
+              (p) =>
+                `<span class="plate-disc" title="${p.w} kg" style="width:${p.wi}px;height:${p.h}px;background:${p.bg};color:${p.fg}">${p.w}</span>`,
+            )
+            .join("");
+          stage.innerHTML = `${discsLeft}<span class="plate-collar"></span><span class="plate-bar"></span><span class="plate-collar"></span>${discsHtml}`;
+        }
+        $("plateTotal")?.addEventListener("input", plateCalcR);
+        $("plateBar")?.addEventListener("change", plateCalcR);
+        plateCalcR();
 
         const origRender = render;
         render = function () {
