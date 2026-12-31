@@ -8748,6 +8748,53 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 10px rgba(0, 0, 0, 0.45);
         border: 1px solid rgba(255, 255, 255, 0.22);
       }
+      /* Poles modal edit hari (#dlg) untuk laptop & HP */
+      #dlg {
+        width: min(560px, calc(100vw - 24px)) !important;
+        max-height: 88dvh !important;
+        overflow-y: auto !important;
+        padding: 22px 22px 20px !important;
+        border-radius: 24px !important;
+      }
+      #dlg #dt {
+        margin: 0 0 14px !important;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--line);
+        font-size: clamp(20px, 3vw, 25px) !important;
+        line-height: 1.2 !important;
+      }
+      #dlg label {
+        display: block;
+        margin-top: 14px;
+        margin-bottom: 6px;
+      }
+      #dlg label.row {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+      }
+      #dlg #mchips {
+        max-height: 132px !important;
+        padding: 4px 2px !important;
+        overflow-y: auto !important;
+      }
+      @media (max-width: 720px) {
+        #dlg {
+          width: calc(100vw - 18px) !important;
+          max-height: 90dvh !important;
+          padding: 18px 15px 16px !important;
+          border-radius: 20px !important;
+        }
+        #dlg #df > .row:last-child {
+          display: grid !important;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px !important;
+        }
+        #dlg #df > .row:last-child #ds {
+          grid-column: 1 / -1;
+          width: 100%;
+        }
+      }
     </style>
   </head>
   <body>
