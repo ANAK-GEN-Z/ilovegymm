@@ -158,66 +158,281 @@ function toolGetEconomyAndWishlist(state, workoutSummary) {
 
 // ================= DETERMINISTIC FALLBACK PLANNER =================
 function buildFallbackPlan(promptText, state, summary, prs, eco) {
-  const lower = String(promptText || "").toLowerCase().trim();
-  const wantsAction = /lutut|nyeri|cedera|jadwal|atur|ubah|ganti|budget|cost|wishlist|hemat|audit|rekor|pr|evaluasi|beli|struk|foto/i.test(lower);
+  const raw = String(promptText || "").trim();
+  const lower = raw.toLowerCase();
 
-  if (!wantsAction) {
+  // Deteksi perintah aksi nyata (memicu Human-in-the-Loop Approval Gate)
+  const isAddWish = /(masukkan|tambah|tambahkan|simpan).*(wishlist|daftar belanja)|wishlist.*(masukkan|tambah)/i.test(lower);
+  const isRestTmr = /(kosongkan|ubah|ganti|libur|istirahat).*(besok|jadwal besok)|besok.*(istirahat total|kosongkan)/i.test(lower);
+  const isExplicitAction =
+    isAddWish ||
+    isRestTmr ||
+    /(atur ulang|sesuaikan|ubah jadwal|ganti jadwal|ubah anggaran|ubah budget|audit|prioritaskan|scan|struk|foto)/i.test(lower) ||
+    (/lutut|nyeri|cedera|sibuk|padat/i.test(lower) && /jadwal|ganti|atur|istirahat|2x|seminggu/i.test(lower));
+
+  if (!isExplicitAction) {
+    // 1. Profil Tim & Identitas
+    if (/siapa.*(mahsan|ahsan)/i.test(lower)) {
+      return {
+        analysis:
+          "Mahsan adalah Backend & AI Agent Developer di Tim ANAK GEN Z.\n\nDia merancang arsitektur serverless Vercel, database Upstash Redis, serta sistem Tool Calling dan Human-in-the-Loop Approval Gate di balik iLovegym.",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/siapa.*yasser/i.test(lower)) {
+      return {
+        analysis:
+          "Yasser Sungkar adalah Frontend & UI/UX Designer di Tim ANAK GEN Z.\n\nDia fokus memoles antarmuka, responsivitas HP/desktop, 3 tema gym, dan pengalaman interaktif di seluruh halaman iLovegym.",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/siapa.*sahel/i.test(lower)) {
+      return {
+        analysis:
+          "M Sahel Fadillah adalah Research, QA & Pitch Lead di Tim ANAK GEN Z.\n\nDia meriset sudut ekonomi digital (Cost-per-Session & UMKM lokal), menguji alur aplikasi end-to-end, dan menyiapkan materi demo untuk juri.",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/mochi|kamu (itu )?ai|siapa (anda|kamu)|kamu siapa/i.test(lower)) {
+      return {
+        analysis:
+          "Iyaa, aku Coach Mochi 🐼 — asisten AI Agentic & Smart Budget Coach di iLovegym!\n\nAku bukan sekadar chatbot teks biasa: aku bisa membaca data jadwal, rekor PR, dan Cost-per-Session kamu, lalu menyusun penyesuaian latihan & budget dengan persetujuanmu dulu (Human-in-the-Loop).",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
     if (/tim|anak gen z|siapa.*(buat|bikin|developer|pembuat)|kenapa.*(buat|bikin|cipta)|cerita|latar belakang|tech league|gdgoc/i.test(lower)) {
       return {
         analysis:
-          "iLovegym dibuat oleh Tim ANAK GEN Z untuk Tech League GDGoC IPB 2026/27:\n• Mahsan (Backend & AI Agent)\n• Yasser Sungkar (Frontend & UI/UX)\n• M Sahel Fadillah (Research, QA & Pitch)\n\nKami membuat platform ini dari masalah nyata Gen Z: awal bulan sering FOMO daftar membership & beli suplemen mahal, lalu malas di minggu ke-2/3 sehingga uang terbuang.\n\nKarena itu iLovegym menggabungkan tracker latihan dengan AI Coach & Smart Budget (Cost-per-Session, anti-impulsif, UMKM lokal) plus Human-in-the-Loop Approval Gate!",
-        scheduleChanges: [],
-        wishlistChanges: [],
-        economyImpact: null,
+          "Tim ANAK GEN Z adalah tim pengembang di balik iLovegym untuk Tech League GDGoC IPB 2026/27, yang terdiri dari:\n• Mahsan (Backend & AI Agent)\n• Yasser Sungkar (Frontend & UI/UX)\n• M Sahel Fadillah (Research, QA & Pitch)\n\nKami membuat platform ini dari masalah nyata Gen Z: awal bulan sering FOMO daftar membership & beli suplemen mahal, lalu malas di minggu ke-2/3 sehingga uang terbuang.\n\nKarena itu iLovegym menggabungkan tracker latihan dengan AI Coach & Smart Budget (Cost-per-Session, anti-impulsif, UMKM lokal) plus Human-in-the-Loop Approval Gate!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
       };
     }
+
+    // 2. Jadwal & Recovery
+    if (/hari ini|jadwal hari ini|waktunya.*hari ini|latihan hari ini/i.test(lower)) {
+      const todayPlan = summary.upcoming7Days[0];
+      const msg = todayPlan
+        ? `Jadwal kamu hari ini (${todayPlan.dayName}, ${todayPlan.date}): **${todayPlan.focus}**${todayPlan.done ? " — sudah selesai ✅" : todayPlan.rest ? " — waktunya pemulihan otot 😴" : " — semangat berangkat gym! 💪"}.`
+        : "Hari ini belum ada jadwal tercatat—kamu bisa atur langsung di Ritme Minggu Ini pada Beranda!";
+      return { analysis: msg, scheduleChanges: [], wishlistChanges: [], economyImpact: null };
+    }
+    if (/besok|esok|waktunya.*besok/i.test(lower)) {
+      const tmrPlan = summary.upcoming7Days[1];
+      const msg = tmrPlan
+        ? `Jadwal kamu besok (${tmrPlan.dayName}, ${tmrPlan.date}): **${tmrPlan.focus}**${tmrPlan.rest ? " — hari istirahat untuk pemulihan 😴" : " — siap-siap ya! 🔥"}.`
+        : "Besok belum ada jadwal khusus—cek atau atur pola mingguanmu di Beranda ya!";
+      return { analysis: msg, scheduleChanges: [], wishlistChanges: [], economyImpact: null };
+    }
+    if (/capek|lelah|pegel|pegal|ngantuk|lemas|overtrain/i.test(lower)) {
+      return {
+        analysis:
+          "Kalau badan lagi capek banget dan pegal-pegal habis gym kemarin, jangan dipaksa angkat maksimal dulu ya:\n\n1. Ambil *active recovery* (jalan santai/stretching) atau 1 hari Istirahat penuh agar otot pulih (DOMS itu normal!).\n2. Pastikan tidur 7–8 jam, minum air cukup, dan penuhi asupan protein.\n3. Kalau mau, bilang saja \"kosongkan jadwal besok karena istirahat\" atau \"atur ulang jadwal karena capek\" biar aku bantu ubah tanpa memutus streak!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+
+    // 3. Teknik Gerakan & Nutrisi Hemat
+    if (/deadlift/i.test(lower)) {
+      return {
+        analysis:
+          "Cara melakukan Deadlift yang benar agar punggung aman:\n\n1. Posisi kaki selebar pinggul, tulang kering dekat dengan barbel (~2–3 cm).\n2. Dorong pinggul ke belakang (*hip hinge*), genggam barbel di luar lutut, lalu kunci perut (*brace core*) dan tarik bahu ke belakang.\n3. Angkat dengan mendorong lantai lewat tumit—bukan menarik pakai punggung bawah!\n\nMulai dari beban ringan dulu untuk mengunci form sebelum menambah beban.",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/bench press|dada vs trisep|trisep/i.test(lower)) {
+      return {
+        analysis:
+          "Perbedaan form Bench Press untuk fokus Dada vs Trisep:\n\n• Fokus Dada (Wide/Standard Grip): Pegangan lebih lebar dari bahu, siku membentuk sudut ~45° dari badan, turunkan barbel ke tengah-bawah dada.\n• Fokus Trisep (Close-Grip Bench): Pegangan selebar bahu (lebih sempit), rapatkan siku lebih dekat ke samping tubuh saat menurunkan barbel.\n\nTips aman: selalu kunci bahu ke belakang (retract scapula) di bangku dan gunakan spotter jika angkat beban berat!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/teknik|squat|form|gerakan|pemanasan|otot|kardio/i.test(lower)) {
+      return {
+        analysis:
+          "Tips teknik angkatan aman untuk pemula:\n\n1. Squat: Buka kaki selebar bahu, kunci perut (brace core), jaga punggung netral, dan dorong lutut searah jari kaki.\n2. Deadlift: Dekatkan barbel ke tulang kering, tarik napas ke perut sebelum angkat, dan hindari punggung melengkung.\n3. Mulai dari beban ringan untuk kuasai form sebelum naik beban (progressive overload).\n\nKalau lutut terasa nyeri saat squat, bilang saja biar aku sesuaikan jadwalmu!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/sebelum atau sesudah|makan.*gym|pre.?workout|post.?workout/i.test(lower)) {
+      return {
+        analysis:
+          "Mana yang lebih baik: makan sebelum atau sesudah gym?\n\n• Sebelum gym (1–2 jam sebelum): Fokus karbohidrat mudah cerna (pisang, roti, nasi secukupnya) biar tenaga kuat saat angkat beban.\n• Sesudah gym (dalam 1–2 jam setelah): Fokus protein + karbo (telur, dada ayam, tempe, nasi) untuk memperbaiki serat otot.\n\nKeduanya saling melengkapi—yang terpenting total kebutuhan protein & kalori harianmu tercukupi!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/anak kos|protein murah|nutrisi|makan|protein|kalori|bulking|cutting/i.test(lower)) {
+      return {
+        analysis:
+          "Rekomendasi sumber protein murah & ramah anak kos:\n\n• Telur ayam (Rp2.000–2.500/butir, ~6g protein) & Putih telur.\n• Tempe & Tahu (murah meriah, kaya protein nabati + serat).\n• Dada ayam fillet atau Ikan kembung / tongkol (~20–25g protein per 100g).\n• Target harian: ~1.6–2.0 g protein per kg berat badan—lebih hemat pakai *real food* dulu sebelum wajib beli whey impor!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+
+    // 4. Smart Budget, Cost-per-Session, Patungan & Simulasi
+    if (/patungan|split/i.test(lower)) {
+      const mAmt = lower.match(/(\d[\d.]*)\s*(rb|ribu|k|jt)?/i);
+      const mPpl = lower.match(/(\d+)\s*orang/i);
+      let total = 600000;
+      if (mAmt) {
+        let n = parseFloat(mAmt[1].replace(/\./g, "")) || 600000;
+        const u = (mAmt[2] || "").toLowerCase();
+        if (u === "rb" || u === "ribu" || u === "k") n *= 1000;
+        else if (u === "jt") n *= 1000000;
+        total = n;
+      }
+      const ppl = Math.max(2, mPpl ? parseInt(mPpl[1], 10) : 3);
+      const perPerson = Math.round(total / ppl);
+      return {
+        analysis:
+          `Hasil hitung patungan (Split-Cost):\n\n• Total biaya: Rp${total.toLocaleString("id-ID")}\n• Dibagi ${ppl} orang: **Rp${perPerson.toLocaleString("id-ID")} / orang**\n\nPatungan begini bisa menghemat hingga ${Math.round((1 - 1 / ppl) * 100)}% dibanding bayar sendiri! Kamu juga bisa pakai kalkulator Split-Cost di halaman 💰 Budget.`,
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/(\d+)\s*x.*(\d+)\s*x|rugi|dibanding target|datang.*sebulan/i.test(lower)) {
+      const nums = [...lower.matchAll(/(\d+)\s*x/g)].map((m) => parseInt(m[1], 10));
+      const vLow = Math.max(1, nums[0] || 8);
+      const vHigh = Math.max(vLow + 1, nums[1] || 12);
+      const member = Number(eco.membershipCost || 250000);
+      const cpsLow = Math.round(member / vLow);
+      const cpsHigh = Math.round(member / vHigh);
+      const diffPerVisit = cpsLow - cpsHigh;
+      return {
+        analysis:
+          `Perbandingan efisiensi membership (iuran Rp${member.toLocaleString("id-ID")}/bulan):\n\n• Kalau datang ${vLow}×: Cost-per-Session = **Rp${cpsLow.toLocaleString("id-ID")} / sesi**\n• Target rajin ${vHigh}×: Cost-per-Session = **Rp${cpsHigh.toLocaleString("id-ID")} / sesi**\n\nSelisihnya Rp${diffPerVisit.toLocaleString("id-ID")} lebih mahal tiap sesi (atau total pemborosan nilai manfaat sekitar Rp${(diffPerVisit * vLow).toLocaleString("id-ID")}). Yuk kejar ${vHigh}× biar iuranmu balik modal!`,
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/cost.?per.?session|harga per sesi|mahal banget|sisa budget|enaknya beli/i.test(lower)) {
+      const pick = LOCAL_UMKM_CATALOG.filter((x) => x.price <= Math.max(150000, eco.remainingBudget || 150000));
+      const listTxt = pick.map((x) => `• ${x.name} (Rp${x.price.toLocaleString("id-ID")})`).join("\n");
+      return {
+        analysis:
+          `Ringkasan Fitness Wallet kamu bulan ini:\n\n• Sesi selesai: ${eco.monthSessions} sesi (Iuran Rp${eco.membershipCost.toLocaleString("id-ID")})\n• Cost-per-Session saat ini: **Rp${eco.costPerSession.toLocaleString("id-ID")} / sesi** (${eco.monthSessions === 0 ? "masih tinggi karena belum ada sesi tercatat di bulan ini—setiap hadir & centang 1 sesi, angkanya langsung turun drastis!" : eco.efficiencyStatus})\n• Sisa budget aman: **Rp${eco.remainingBudget.toLocaleString("id-ID")}**\n\nRekomendasi UMKM lokal yang pas di sisa budgetmu:\n${listTxt}`,
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+
+    // 5. Anti-Impulsif, Wishlist & UMKM Lokal
+    if (/impor|worth it|800\.?000|alternatif umkm|umkm lokal|whey|creatine|strap/i.test(lower)) {
+      const umkmList = LOCAL_UMKM_CATALOG.map((u) => `• **${u.name}** — Rp${u.price.toLocaleString("id-ID")} (${u.note})`).join("\n");
+      return {
+        analysis:
+          `Saran Anti-Impulsif Coach Mochi 🐼:\n\nKalau masih pemula dan sisa budget aman Rp${eco.remainingBudget.toLocaleString("id-ID")}, whey impor Rp800.000 belum *worth it*—bisa menguras anggaran dan belum tentu terpakai rutin.\n\nLebih cerdas mulai dari alternatif UMKM lokal yang jauh lebih hemat:\n${umkmList}\n\nKalau mau saya masukkan salah satunya ke wishlist, bilang saja: *"Tolong masukkan Creatine Monohydrate Lokal ke wishlist saya"*!`,
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/krusial|paling penting.*wishlist|wishlist saya/i.test(lower)) {
+      const items = eco.unboughtWishlist;
+      const msg = items.length
+        ? `Dari ${items.length} barang di wishlist kamu:\n` +
+          items.map((w) => `• ${w.name} (Rp${w.price.toLocaleString("id-ID")}) — Prioritas: **${w.priority}**`).join("\n") +
+          "\n\nUntuk pemula, utamakan yang berlabel **Krusial** dulu (seperti nutrisi dasar atau strap penunjang latihan) dan tunda yang **Opsional**."
+        : "Wishlist kamu masih kosong nih! Kamu bisa klik rekomendasi UMKM lokal di halaman 💰 Budget atau minta saya menambahkannya untukmu.";
+      return { analysis: msg, scheduleChanges: [], wishlistChanges: [], economyImpact: null };
+    }
+
+    // 6. Edge Cases & Guardrails (Keamanan, Keselamatan & Off-Topic)
+    if (/hapus semua data|reset semua data/i.test(lower)) {
+      return {
+        analysis:
+          "🛡️ Guardrail Keamanan: Demi melindungi datamu, Coach Mochi tidak pernah diizinkan menghapus seluruh data latihan secara otomatis.\n\nJika kamu benar-benar ingin mereset akun, lakukan secara manual lewat **Profil → Akun → Hapus semua data**.",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/\b([3-9]\d{2}|[1-9]\d{3,})\s*kg\b/i.test(lower)) {
+      return {
+        analysis:
+          "⚠️ Peringatan Keselamatan: Mengangkat beban ekstrem (ratusan kg) secara mendadak tanpa progresi bertahap sangat berisiko cedera serius pada tulang belakang dan sendi.\n\nSebagai pemula, fokus dulu pada beban yang bisa kamu angkat 8–12 repetisi dengan teknik rapi, lalu naikkan bertahap 2.5–5 kg setiap beberapa minggu!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/laravel|php|python|coding|kodingan|tugas sekolah|matematika|politik/i.test(lower)) {
+      return {
+        analysis:
+          "Hehe, maaf ya! 🐼 Fokus keahlian Coach Mochi khusus di **latihan gym, teknik gerakan, nutrisi, dan Smart Budget fitness** di iLovegym.\n\nKalau ada pertanyaan seputar jadwal gym atau hemat anggaran suplemen, langsung tanya aja!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/seblak|gorengan|kurus/i.test(lower)) {
+      return {
+        analysis:
+          "Bisa turun berat badan bukan cuma dari gym, tapi dari **defisit kalori** (kalori masuk < kalori keluar).\n\nSeblak itu tinggi kalori, natrium, dan rendah protein. Kalau sesekali makan seblak masih boleh asal porsinya terkontrol, diimbangi protein cukup (telur/dada ayam) dan tetap rutin latihan!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/dumbbell.*kamar|membership.*atau.*dumbbell/i.test(lower)) {
+      return {
+        analysis:
+          "Perbandingan cerdas:\n\n• **Membership Gym:** Cocok kalau kamu butuh alat lengkap (kabel, leg press, squat rack) dan rutin datang ≥ 10–12×/bulan biar Cost-per-Session murah.\n• **Dumbbell di Kamar:** Lebih hemat jangka panjang kalau kamu sering sibuk/mager keluar rumah—sekali beli bisa dipakai bertahun-tahun tanpa biaya bulanan!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+
+    // 7. Profil, Aktivitas Publik, Sosial, Playlist, Timer, Kenangan
+    if (/nyembunyiin|sembunyi|privasi|profil publik|tautan profil|hubungkan akun|foto profil|bio|berat badan|bedanya.*sesi.*streak/i.test(lower)) {
+      return {
+        analysis:
+          "Panduan Profil & Privasi di iLovegym:\n\n• **Privasi:** Matikan centang *Bagikan hasil latihan* di **Profil → Aktivitas** jika ingin profilmu tetap privat.\n• **Tautan & Sync:** Tombol *Hubungkan akun dulu* muncul kalau kamu belum membuat Kode Rahasia di **Profil → Akun**. Setelah terhubung, kamu bisa salin tautan profil untuk dibagikan ke WA/IG.\n• **Edit Bio/Foto & Berat:** Ganti foto/bio di **Profil → Edit profil**, dan update berat badan di **Progres → Berat badan**.\n• **Sesi vs Streak:** *Sesi selesai* = total hari kamu latihan, sedangkan *Hari streak* = jumlah hari beruntun tanpa bolos!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/cari teman|0 pengikut|nge-skip|tantangan streak|progres.*teman/i.test(lower)) {
+      return {
+        analysis:
+          "Fitur Sosial & Streak Bareng Teman:\n\n• Buka **Profil → Akun** untuk menghubungkan Kode Rahasia, aktifkan *Bagikan hasil latihan*, lalu bagikan tautan/username-mu ke teman.\n• Di **Profil → Teman**, masukkan username teman untuk melihat progres mereka dan saling *follow*.\n• Setelah saling *follow*, kalian bisa kirim pesan/foto di **Side Chat** (kanan layar) untuk menyalakan 🔥 Streak Chat 3 hari WIB berturut-turut!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/playlist|lagu|musik|timer istirahat|hipertrofi/i.test(lower)) {
+      return {
+        analysis:
+          "Tips Musik & Timer Istirahat:\n\n• **Playlist Gym:** Buka **Latihan → Playlist Gym** (ada *Stronger*, *Till I Collapse*, *Animals* buat angkat berat, atau *Just Dance* buat pemanasan/treadmill).\n• **Timer Istirahat:** Klik **⏱ Istirahat** di pojok kanan bawah! Untuk hipertrofi (pembentukan otot), idealnya **60–90 detik**; untuk Squat/Deadlift berat, pakai **120 detik (2–3 menit)**.",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/kenangan|foto progres|kaca gym|dokumentasi/i.test(lower)) {
+      return {
+        analysis:
+          "Tentang Tab **📸 Kenangan**:\n\n• Fungsinya untuk menyimpan foto *Progres* (before–after) dan momen gym tanpa mengurangi riwayat sesi kalau fotonya kamu hapus.\n• **Tips foto jelas:** Pakai pencahayaan dari atas (*downlight*), jarak yang sama tiap **2–4 minggu sekali** di pagi hari sebelum makan agar perubahannya terlihat objektif!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+
+    // 8. Psikologi, Mager & Real-Life Gym Situations
+    if (/mager|malas|streak.*putus|ketiduran|20 menit|malu|ngantuk|puji saya|nggak bolos/i.test(lower)) {
+      return {
+        analysis:
+          "Semangat dari Coach Mochi 🐼:\n\n• **Lagi mager / cuma sempat 20 menit:** Tetap berangkat! Di iLovegym prinsipnya *\"Hadir dulu, hebat belakangan\"*—20 menit latihan tetap menang telak daripada 0 menit.\n• **Streak putus / malu karena pemula:** Jangan merasa gagal! Semua orang kuat dulu pernah di posisi beban ringan. Fokus pada progresmu sendiri, bukan orang lain.\n• **Berhasil nggak bolos minggu ini:** Keren banget!! 🔥 Konsistensi kamu bikin badan makin kuat dan Cost-per-Session makin hemat!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+    if (/main hp|botol minum|handuk|mesin.*mana dulu|nasi padang|tidur 4 jam|kram/i.test(lower)) {
+      return {
+        analysis:
+          "Tips Situasi Nyata di Gym:\n\n• **Alat dipakai orang main HP:** Tanya sopan *\"Permisi kak, boleh gantian (alternate) setnya?\"*—biasanya langsung dikasih!\n• **Lupa botol/handuk:** Tetap lanjut latihan ringan, jangan lupa minum dari dispenser/beli air mineral biar nggak dehidrasi.\n• **Baru pertama kali & bingung mesin:** Mulai dari mesin yang aman seperti *Lat Pulldown*, *Chest Press Machine*, dan *Leg Press*.\n• **Habis makan berat (Nasi Padang):** Tunggu **60–90 menit** sebelum latihan agar perut tidak mual.\n• **Tidur cuma 4 jam:** Turunkan intensitas hari ini (hindari angkat maksimal) dan prioritaskan tidur malam nanti.\n• **Kaki kram:** Berhenti sejenak, lakukan *stretching* perlahan berlawanan arah tarikan otot, pijat ringan, dan minum air/elektrolit.",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
+      };
+    }
+
     if (/fitur|cara pakai|panduan|bisa apa/i.test(lower)) {
       return {
         analysis:
-          "Berikut fitur utama di iLovegym:\n\n1. Beranda & Ritme Minggu Ini: Atur split latihan Senin–Minggu langsung dengan preset 1-klik.\n2. Budget & Smart Wishlist: Hitung Cost-per-Session, simulasi kemalasan, katalog UMKM lokal & unduh kartu Gym Wrapped PNG.\n3. AI Coach & Agent: Tanya teknik/nutrisi atau minta atur jadwal & budget dengan Approval Gate.\n4. Progres, Timer Istirahat & Side Chat Streak bersama teman!",
-        scheduleChanges: [],
-        wishlistChanges: [],
-        economyImpact: null,
+          "Berikut fitur utama di iLovegym:\n\n1. Beranda & Ritme Minggu Ini: Atur split latihan Senin–Minggu langsung dengan preset 1-klik.\n2. Budget & Smart Wishlist: Hitung Cost-per-Session, simulasi kemalasan, katalog UMKM lokal & unduh kartu Gym Wrapped PNG.\n3. Coach Mochi AI & Agent: Tanya teknik/nutrisi atau minta atur jadwal & budget dengan Approval Gate.\n4. Progres, Timer Istirahat & Side Chat Streak bersama teman!",
+        scheduleChanges: [], wishlistChanges: [], economyImpact: null,
       };
     }
-    if (/^(hello|halo|hai|hi|hey|pagi|siang|sore|malam|p|test|tes)\b|siapa (anda|kamu)|kamu siapa|mau tanya|tanya sesuatu|apa kabar/i.test(lower) || lower.length < 18) {
-      return {
-        analysis:
-          "Halo! 👋 Saya iLovegym AI Coach & Smart Budget Advisor.\n\nKamu bisa tanya apa saja seputar teknik gerakan (Squat, Deadlift, Bench), nutrisi hemat, profil Tim ANAK GEN Z, atau minta saya atur jadwal & cek Cost-per-Session kamu!",
-        scheduleChanges: [],
-        wishlistChanges: [],
-        economyImpact: null,
-      };
-    }
-    if (/teknik|squat|deadlift|bench|form|gerakan|pemanasan|otot|kardio/i.test(lower)) {
-      return {
-        analysis:
-          "Tips teknik angkatan aman untuk pemula:\n\n1. Squat: Buka kaki selebar bahu, kunci perut (brace core), jaga punggung netral, dan dorong lutut searah jari kaki.\n2. Deadlift: Dekatkan barbel ke tulang kering, tarik napas ke perut sebelum angkat, dan hindari punggung melengkung.\n3. Mulai dari beban ringan untuk kuasai form sebelum naik beban (progressive overload).\n\nMau saya sesuaikan jadwal latihanmu minggu ini?",
-        scheduleChanges: [],
-        wishlistChanges: [],
-        economyImpact: null,
-      };
-    }
-    if (/nutrisi|makan|protein|kalori|bulking|cutting|whey|suplemen/i.test(lower)) {
-      return {
-        analysis:
-          "Panduan nutrisi gym praktis & hemat:\n\n• Kebutuhan protein harian: sekitar 1.6–2.0 gram per kg berat badan.\n• Sumber protein ekonomis: telur, dada ayam, tempe, tahu, dan ikan kembung sebelum wajib beli whey.\n• Jangan lupa minum air cukup & tidur 7–8 jam untuk pemulihan otot.\n\nKalau mau cek budget suplemen bulan ini, tinggal bilang ya!",
-        scheduleChanges: [],
-        wishlistChanges: [],
-        economyImpact: null,
-      };
-    }
+
+    // Sapaan umum
     return {
       analysis:
-        `Siap! Saat ini kamu punya ${summary.monthDone} sesi bulan ini (Cost-per-Session Rp${eco.costPerSession.toLocaleString("id-ID")}) dan ${prs.totalTrackedPRs} rekor beban. Tanyakan detail latihan/nutrisi apa pun, atau minta saya atur ulang jadwal & budget kalau lagi sibuk/cedera!`,
-      scheduleChanges: [],
-      wishlistChanges: [],
-      economyImpact: null,
+        "Haii! 👋 Aku Coach Mochi 🐼, asisten gym & smart budget-mu.\n\nKamu bisa tanya:\n• Jadwal hari ini atau besok\n• Teknik gerakan (Squat, Deadlift, Bench Press) & nutrisi anak kos\n• Cost-per-Session, simulasi rugi, atau patungan PT\n• Profil Tim ANAK GEN Z (Mahsan, Yasser, Sahel)\n• Atau langsung minta atur jadwal / tambah wishlist dengan Approval Gate!",
+      scheduleChanges: [], wishlistChanges: [], economyImpact: null,
     };
   }
 
-  const isKneeOrPain = /lutut|nyeri|cedera|sakit|capek|lelah|padat|sibuk/i.test(lower);
-  const budgetMatch = lower.match(/(?:rp\s*|budget\s*|dana\s*)(\d[\d.]*)\s*(rb|ribu|k|jt)?/i);
+  // ===== ACTION TRIGGERS (HUMAN-IN-THE-LOOP APPROVAL GATE) =====
+  const isKneeOrPain = /lutut|nyeri|cedera|sakit|capek|lelah|padat|sibuk|2x/i.test(lower);
+  const budgetMatch = lower.match(/(?:rp\s*|budget\s*|dana\s*|anggaran.*?)(\d[\d.]*)\s*(rb|ribu|k|jt)?/i);
   let targetBudget = eco.remainingBudget || 250000;
   if (budgetMatch) {
     let num = parseFloat(budgetMatch[1].replace(/\./g, "")) || 250000;
@@ -231,82 +446,111 @@ function buildFallbackPlan(promptText, state, summary, prs, eco) {
   const wishlistChanges = [];
   let estimatedSavings = 0;
 
-  // Adaptasi jadwal jika nyeri / jadwal padat
-  const legDay = summary.upcoming7Days.find(
-    (d) => !d.done && !d.rest && /kaki|leg|squat/i.test(d.focus)
-  );
-  const targetDay = legDay || summary.upcoming7Days.find((d) => !d.done && !d.rest);
-
-  if (targetDay) {
-    const newFocus = isKneeOrPain
-      ? "Upper Body Ringan & Core (Ramah Lutut)"
-      : targetDay.focus.includes("Fokus Efisiensi")
-        ? targetDay.focus
-        : `${targetDay.focus} · Fokus Efisiensi 35 Menit`;
+  if (isRestTmr && summary.upcoming7Days[1]) {
+    const tmr = summary.upcoming7Days[1];
     scheduleChanges.push({
-      date: targetDay.date,
-      dayName: targetDay.dayName,
-      beforeFocus: targetDay.focus,
-      afterFocus: newFocus,
-      reason: isKneeOrPain
-        ? "Mengalihkan beban dari kaki/lutut agar pemulihan aman tanpa memutus streak."
-        : "Optimasi durasi latihan agar tetap konsisten dan menurunkan Cost-per-Session.",
+      date: tmr.date,
+      dayName: tmr.dayName,
+      beforeFocus: tmr.focus,
+      afterFocus: "Istirahat",
+      reason: "Mengosongkan jadwal besok untuk pemulihan total sesuai permintaan pengguna.",
     });
-  }
+  } else if (!isAddWish) {
+    const legDay = summary.upcoming7Days.find(
+      (d) => !d.done && !d.rest && /kaki|leg|squat/i.test(d.focus)
+    );
+    const targetDay = legDay || summary.upcoming7Days.find((d) => !d.done && !d.rest);
 
-  // Optimasi wishlist berdasarkan budget
-  const sortedWish = [...eco.unboughtWishlist].sort((a, b) => a.price - b.price);
-  let used = 0;
-  for (const item of sortedWish) {
-    if (item.price > 0 && used + item.price <= targetBudget) {
-      used += item.price;
-      wishlistChanges.push({
-        action: "prioritize",
-        name: item.name,
-        price: item.price,
-        beforePriority: item.priority,
-        afterPriority: "Krusial",
-        reason: `Masuk dalam budget Rp${targetBudget.toLocaleString("id-ID")}.`,
-      });
-    } else if (item.price > targetBudget) {
-      estimatedSavings += Math.round(item.price * 0.35);
-      wishlistChanges.push({
-        action: "defer",
-        name: item.name,
-        price: item.price,
-        beforePriority: item.priority,
-        afterPriority: "Opsional (Tunda)",
-        reason: "Melebihi sisa budget aman; ditunda agar tidak impulsif.",
+    if (targetDay) {
+      const newFocus = /lutut|nyeri|cedera/i.test(lower)
+        ? "Upper Body Ringan & Core (Ramah Lutut)"
+        : /2x|sibuk|padat/i.test(lower)
+          ? "Full Body Efisien (Jadwal Padat 2×/Minggu)"
+          : targetDay.focus.includes("Fokus Efisiensi")
+            ? targetDay.focus
+            : `${targetDay.focus} · Fokus Efisiensi 35 Menit`;
+      scheduleChanges.push({
+        date: targetDay.date,
+        dayName: targetDay.dayName,
+        beforeFocus: targetDay.focus,
+        afterFocus: newFocus,
+        reason: isKneeOrPain
+          ? "Menyesuaikan beban latihan agar aman & tetap konsisten di tengah kesibukan/pemulihan."
+          : "Optimasi durasi latihan agar tetap konsisten dan menurunkan Cost-per-Session.",
       });
     }
   }
 
-  // Jika wishlist masih kosong, tawarkan 1 item UMKM lokal yang sesuai budget
-  if (sortedWish.length === 0) {
-    const pick = LOCAL_UMKM_CATALOG.find((x) => x.price <= targetBudget) || LOCAL_UMKM_CATALOG[0];
+  if (isAddWish) {
+    const quoted = raw.match(/['"“]([^'"”]+)['"”]/);
+    const itemName = (quoted && quoted[1]) || "Creatine Monohydrate Lokal (300g)";
+    const umkmMatch = LOCAL_UMKM_CATALOG.find((x) =>
+      x.name.toLowerCase().includes(itemName.toLowerCase().split(" ")[0])
+    );
     wishlistChanges.push({
       action: "add",
-      name: pick.name,
-      price: pick.price,
+      name: itemName,
+      price: umkmMatch ? umkmMatch.price : 125000,
       beforePriority: "Belum ada",
-      afterPriority: pick.priority,
-      reason: `Rekomendasi produk UMKM lokal hemat sesuai budget Rp${targetBudget.toLocaleString("id-ID")}.`,
+      afterPriority: umkmMatch ? umkmMatch.priority : "Penunjang",
+      reason: "Ditambahkan atas permintaanmu (menunggu konfirmasi Approval Gate).",
     });
+  } else if (!isRestTmr) {
+    const sortedWish = [...eco.unboughtWishlist].sort((a, b) => a.price - b.price);
+    let used = 0;
+    for (const item of sortedWish) {
+      if (item.price > 0 && used + item.price <= targetBudget) {
+        used += item.price;
+        wishlistChanges.push({
+          action: "prioritize",
+          name: item.name,
+          price: item.price,
+          beforePriority: item.priority,
+          afterPriority: "Krusial",
+          reason: `Masuk dalam budget Rp${targetBudget.toLocaleString("id-ID")}.`,
+        });
+      } else if (item.price > targetBudget) {
+        estimatedSavings += Math.round(item.price * 0.35);
+        wishlistChanges.push({
+          action: "defer",
+          name: item.name,
+          price: item.price,
+          beforePriority: item.priority,
+          afterPriority: "Opsional (Tunda)",
+          reason: "Melebihi sisa budget aman; ditunda agar tidak impulsif.",
+        });
+      }
+    }
+
+    if (sortedWish.length === 0) {
+      const pick = LOCAL_UMKM_CATALOG.find((x) => x.price <= targetBudget) || LOCAL_UMKM_CATALOG[0];
+      wishlistChanges.push({
+        action: "add",
+        name: pick.name,
+        price: pick.price,
+        beforePriority: "Belum ada",
+        afterPriority: pick.priority,
+        reason: `Rekomendasi produk UMKM lokal hemat sesuai budget Rp${targetBudget.toLocaleString("id-ID")}.`,
+      });
+    }
   }
 
   const nextSessions = Math.max(1, (eco.monthSessions || 0) + 1);
   const projectedCps = Math.round((eco.membershipCost || 250000) / nextSessions);
 
   return {
-    analysis:
-      `Saya telah menganalisis ${summary.monthDone} sesi bulan ini, ${prs.totalTrackedPRs} rekor beban (PR), dan Cost-per-Session kamu saat ini (Rp${eco.costPerSession.toLocaleString("id-ID")}/sesi). Berikut rencana adaptasi latihan dan alokasi budget Rp${targetBudget.toLocaleString("id-ID")} yang siap kamu tinjau sebelum diterapkan.`,
+    analysis: isAddWish
+      ? `Siap! Saya sudah menyiapkan penambahan item ke Smart Wishlist kamu. Silakan tinjau dan klik Setujui untuk menyimpan ke database.`
+      : isRestTmr
+        ? `Siap! Saya sudah menyiapkan perubahan jadwal besok menjadi Istirahat total. Klik Setujui di bawah untuk menerapkannya.`
+        : `Saya telah menganalisis ${summary.monthDone} sesi bulan ini, ${prs.totalTrackedPRs} rekor beban (PR), dan Cost-per-Session kamu saat ini (Rp${eco.costPerSession.toLocaleString("id-ID")}/sesi). Berikut rencana adaptasi latihan dan alokasi budget Rp${targetBudget.toLocaleString("id-ID")} yang siap kamu tinjau sebelum diterapkan.`,
     scheduleChanges,
     wishlistChanges,
     economyImpact: {
       currentCostPerSession: eco.costPerSession,
       projectedCostPerSession: projectedCps,
       estimatedSavings,
-      budgetUsed: used,
+      budgetUsed: 0,
       targetBudget,
     },
   };
@@ -339,7 +583,13 @@ async function runGeminiAgent(promptText, state, imageDataUrl) {
       { step: 3, label: "Menyusun proposal perubahan Before → After (Human-in-the-Loop Gate)", status: "waiting_approval" }
     );
     const plan = buildFallbackPlan(promptText, state, summary, prs, eco);
-    return { mode: "hybrid-rule-fallback", traceSteps, toolCalls, ...plan };
+    return {
+      mode: "hybrid-rule-fallback",
+      fallbackReason: String((gemErr && gemErr.message) || "fallback"),
+      traceSteps,
+      toolCalls,
+      ...plan,
+    };
   }
 
   // Gemini REST API dengan Function Calling nyata
@@ -516,7 +766,13 @@ async function runGeminiAgent(promptText, state, imageDataUrl) {
       { step: 2, label: "Mengambil data jadwal, PR, & Cost-per-Session dari database", status: "done" },
       { step: 3, label: "Menunggu konfirmasi Human-in-the-Loop sebelum menulis ke database", status: "waiting_approval" }
     );
-    return { mode: "hybrid-rule-fallback", traceSteps, toolCalls, ...plan };
+    return {
+      mode: "hybrid-rule-fallback",
+      fallbackReason: String((gemErr && gemErr.message) || "fallback"),
+      traceSteps,
+      toolCalls,
+      ...plan,
+    };
   }
 
   if (!proposalData) {
