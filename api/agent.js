@@ -364,72 +364,97 @@ async function runGeminiAgent(promptText, state, imageDataUrl) {
   }
   const contents = [{ role: "user", parts: userParts }];
   let proposalData = null;
+  const candidateModels = [...new Set([GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"].filter(Boolean))];
+  let activeModel = candidateModels[0];
 
-  for (let turn = 0; turn < 5; turn++) {
-    const resp = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemInstruction, contents, tools }),
+  try {
+    for (let turn = 0; turn < 5; turn++) {
+      let resp = null;
+      for (const mName of candidateModels) {
+        activeModel = mName;
+        resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ systemInstruction, contents, tools }),
+          }
+        );
+        if (resp.status !== 404) break;
       }
+
+      if (!resp || !resp.ok) {
+        throw new Error("Gemini API error " + (resp ? resp.status : 500));
+      }
+
+      const json = await resp.json();
+      const candidate = json.candidates && json.candidates[0];
+      const parts = (candidate && candidate.content && candidate.content.parts) || [];
+      const fnCalls = parts.filter((p) => p.functionCall);
+
+      if (fnCalls.length === 0) {
+        const textMsg = parts.map((p) => p.text || "").join("\n").trim();
+        if (!proposalData) {
+          proposalData = buildFallbackPlan(promptText, state, summary, prs, eco);
+          if (textMsg) proposalData.analysis = textMsg;
+        }
+        break;
+      }
+
+      contents.push({ role: "model", parts });
+      const fnResponses = [];
+
+      for (const part of fnCalls) {
+        const { name, args } = part.functionCall;
+        let output = {};
+        if (name === "get_workout_summary") {
+          output = summary;
+          toolCalls.push({ tool: name, resultSummary: `${summary.monthDone} sesi bulan ini` });
+        } else if (name === "get_personal_records") {
+          output = prs;
+          toolCalls.push({ tool: name, resultSummary: `${prs.totalTrackedPRs} PR ditemukan` });
+        } else if (name === "get_economy_and_wishlist") {
+          output = eco;
+          toolCalls.push({ tool: name, resultSummary: `Cost/sesi Rp${eco.costPerSession.toLocaleString("id-ID")}` });
+        } else if (name === "propose_plan_and_budget_changes") {
+          const nextSessions = Math.max(1, (eco.monthSessions || 0) + 1);
+          proposalData = {
+            analysis: args.analysis || "Proposal siap ditinjau.",
+            scheduleChanges: Array.isArray(args.scheduleChanges) ? args.scheduleChanges : [],
+            wishlistChanges: Array.isArray(args.wishlistChanges) ? args.wishlistChanges : [],
+            economyImpact: {
+              currentCostPerSession: eco.costPerSession,
+              projectedCostPerSession: Math.round((eco.membershipCost || 250000) / nextSessions),
+              estimatedSavings: Number(args.estimatedSavings || 0),
+              budgetUsed: 0,
+              targetBudget: Number(args.targetBudget || eco.remainingBudget || 250000),
+            },
+          };
+          toolCalls.push({ tool: name, resultSummary: "Draft proposal dibuat (Menunggu Approval)" });
+          output = { status: "proposal_created_awaiting_human_approval" };
+        }
+        fnResponses.push({ functionResponse: { name, response: output } });
+      }
+
+      contents.push({ role: "user", parts: fnResponses });
+      if (proposalData) break;
+    }
+  } catch (gemErr) {
+    // Jika model Gemini gagal (mis. 404/429), tetap jalankan planner internal agar app tidak error
+    if (toolCalls.length === 0) {
+      toolCalls.push(
+        { tool: "get_workout_summary", resultSummary: `${summary.monthDone} sesi bulan ini` },
+        { tool: "get_personal_records", resultSummary: `${prs.totalTrackedPRs} PR ditemukan` },
+        { tool: "get_economy_and_wishlist", resultSummary: `Cost/sesi Rp${eco.costPerSession.toLocaleString("id-ID")}` },
+        { tool: "propose_plan_and_budget_changes", resultSummary: "Draft proposal dibuat (Fallback Planner)" }
+      );
+    }
+    const plan = buildFallbackPlan(promptText, state, summary, prs, eco);
+    traceSteps.push(
+      { step: 2, label: "Mengambil data jadwal, PR, & Cost-per-Session dari database", status: "done" },
+      { step: 3, label: "Menunggu konfirmasi Human-in-the-Loop sebelum menulis ke database", status: "waiting_approval" }
     );
-
-    if (!resp.ok) {
-      throw new Error("Gemini API error " + resp.status);
-    }
-
-    const json = await resp.json();
-    const candidate = json.candidates && json.candidates[0];
-    const parts = (candidate && candidate.content && candidate.content.parts) || [];
-    const fnCalls = parts.filter((p) => p.functionCall);
-
-    if (fnCalls.length === 0) {
-      const textMsg = parts.map((p) => p.text || "").join("\n").trim();
-      if (!proposalData) {
-        proposalData = buildFallbackPlan(promptText, state, summary, prs, eco);
-        if (textMsg) proposalData.analysis = textMsg;
-      }
-      break;
-    }
-
-    contents.push({ role: "model", parts });
-    const fnResponses = [];
-
-    for (const part of fnCalls) {
-      const { name, args } = part.functionCall;
-      let output = {};
-      if (name === "get_workout_summary") {
-        output = summary;
-        toolCalls.push({ tool: name, resultSummary: `${summary.monthDone} sesi bulan ini` });
-      } else if (name === "get_personal_records") {
-        output = prs;
-        toolCalls.push({ tool: name, resultSummary: `${prs.totalTrackedPRs} PR ditemukan` });
-      } else if (name === "get_economy_and_wishlist") {
-        output = eco;
-        toolCalls.push({ tool: name, resultSummary: `Cost/sesi Rp${eco.costPerSession.toLocaleString("id-ID")}` });
-      } else if (name === "propose_plan_and_budget_changes") {
-        const nextSessions = Math.max(1, (eco.monthSessions || 0) + 1);
-        proposalData = {
-          analysis: args.analysis || "Proposal siap ditinjau.",
-          scheduleChanges: Array.isArray(args.scheduleChanges) ? args.scheduleChanges : [],
-          wishlistChanges: Array.isArray(args.wishlistChanges) ? args.wishlistChanges : [],
-          economyImpact: {
-            currentCostPerSession: eco.costPerSession,
-            projectedCostPerSession: Math.round((eco.membershipCost || 250000) / nextSessions),
-            estimatedSavings: Number(args.estimatedSavings || 0),
-            budgetUsed: 0,
-            targetBudget: Number(args.targetBudget || eco.remainingBudget || 250000),
-          },
-        };
-        toolCalls.push({ tool: name, resultSummary: "Draft proposal dibuat (Menunggu Approval)" });
-        output = { status: "proposal_created_awaiting_human_approval" };
-      }
-      fnResponses.push({ functionResponse: { name, response: output } });
-    }
-
-    contents.push({ role: "user", parts: fnResponses });
-    if (proposalData) break;
+    return { mode: "hybrid-rule-fallback", traceSteps, toolCalls, ...plan };
   }
 
   if (!proposalData) {
