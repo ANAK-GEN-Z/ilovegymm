@@ -10243,7 +10243,7 @@
                 <input
                   type="number"
                   id="splitTotal"
-                  value="600000"
+                  placeholder="600000"
                   min="0"
                   step="10000"
                 />
@@ -10253,14 +10253,14 @@
                 <input
                   type="number"
                   id="splitPeople"
-                  value="3"
+                  placeholder="3"
                   min="2"
                   max="10"
                 />
               </div>
               <div class="eco-kpi" style="margin: 0">
                 <small>Patungan / Orang</small>
-                <b id="splitOut">Rp200.000</b>
+                <b id="splitOut">Rp0</b>
               </div>
             </div>
           </div>
@@ -10299,16 +10299,16 @@
               <div class="row" style="flex-wrap: nowrap">
                 <div style="flex: 1">
                   <label for="rmW">Beban angkatan (kg)</label>
-                  <input type="number" id="rmW" value="60" min="1" step="0.5" />
+                  <input type="number" id="rmW" placeholder="60" min="1" step="0.5" />
                 </div>
                 <div style="flex: 1">
                   <label for="rmR">Jumlah repetisi (1–15)</label>
-                  <input type="number" id="rmR" value="8" min="1" max="15" />
+                  <input type="number" id="rmR" placeholder="8" min="1" max="15" />
                 </div>
               </div>
               <div class="calc-result">
                 <span>Estimasi 1RM Kamu</span>
-                <b id="rmOut">76 kg</b>
+                <b id="rmOut">–</b>
               </div>
               <div class="calc-zones" id="rmZones"></div>
             </div>
@@ -10339,12 +10339,12 @@
                 <b style="display: block; font-size: 14px; color: #fff">🏋️ Kalkulator Piringan Barbel (Visual)</b>
                 <small style="color: var(--mute); font-size: 12px">Biar nggak bingung pasang plat berapa kg di tiap sisi barbel</small>
               </div>
-              <span class="chip" id="plateSummaryChip">Tiap sisi: 20 + 5 kg</span>
+              <span class="chip" id="plateSummaryChip">Isi target beban (kg)</span>
             </div>
             <div class="row" style="margin-top: 10px">
               <div style="flex: 1; min-width: 130px">
                 <label for="plateTotal">Target Total Beban (kg)</label>
-                <input type="number" id="plateTotal" value="70" min="20" max="400" step="2.5" />
+                <input type="number" id="plateTotal" placeholder="70" min="20" max="400" step="2.5" />
               </div>
               <div style="flex: 1; min-width: 130px">
                 <label for="plateBar">Berat Barbel (kg)</label>
@@ -13486,7 +13486,7 @@
       function renderStreakHubOverview() {
         const box = $("streakHubOverview");
         if (!box) return;
-        if (!SY.uid) {
+        if (!SY.uid && !isDemoMode()) {
           box.innerHTML =
             '<p class="social-empty" style="margin:0">Hubungkan akunmu di tab <b>Akun</b> untuk mengaktifkan Chat &amp; Streak.</p>';
           return;
@@ -15553,18 +15553,18 @@
 
         // Kalkulator 1RM & BMI Interaktif di Progres
         function calcMetricsR() {
-          const w = parseFloat($("rmW")?.value || "60") || 0;
-          const r = Math.max(
-            1,
-            Math.min(15, parseInt($("rmR")?.value || "8", 10) || 1),
-          );
-          const oneRm = r === 1 ? w : w * (1 + r / 30);
-          if ($("rmOut")) $("rmOut").textContent = Math.round(oneRm) + " kg";
+          const rawW = ($("rmW")?.value || "").trim();
+          const rawR = ($("rmR")?.value || "").trim();
+          const w = parseFloat(rawW) || 0;
+          const r = Math.max(1, Math.min(15, parseInt(rawR || "1", 10) || 1));
+          const hasInput = w > 0 && rawR !== "";
+          const oneRm = hasInput ? (r === 1 ? w : w * (1 + r / 30)) : 0;
+          if ($("rmOut")) $("rmOut").textContent = hasInput ? Math.round(oneRm) + " kg" : "–";
           if ($("rmZones")) {
             $("rmZones").innerHTML = [
-              ["Power (90%)", Math.round(oneRm * 0.9) + " kg"],
-              ["Otot (75%)", Math.round(oneRm * 0.75) + " kg"],
-              ["Endurance (60%)", Math.round(oneRm * 0.6) + " kg"],
+              ["Power (90%)", hasInput ? Math.round(oneRm * 0.9) + " kg" : "–"],
+              ["Otot (75%)", hasInput ? Math.round(oneRm * 0.75) + " kg" : "–"],
+              ["Endurance (60%)", hasInput ? Math.round(oneRm * 0.6) + " kg" : "–"],
             ]
               .map(
                 ([lbl, val]) =>
@@ -15626,9 +15626,10 @@
           const stage = $("plateStage");
           const chip = $("plateSummaryChip");
           if (!stage || !chip) return;
-          const total = Math.max(0, parseFloat($("plateTotal")?.value || "70") || 0);
+          const rawTotal = ($("plateTotal")?.value || "").trim();
+          const total = Math.max(0, parseFloat(rawTotal) || 0);
           const bar = Math.max(0, parseFloat($("plateBar")?.value || "20") || 0);
-          let perSide = Math.max(0, (total - bar) / 2);
+          let perSide = rawTotal ? Math.max(0, (total - bar) / 2) : 0;
 
           const PLATES = [
             { w: 25, h: 68, wi: 18, bg: "#ef4444", fg: "#fff" },
@@ -15648,9 +15649,11 @@
           }
           const loadedEach = chosen.reduce((a, b) => a + b.w, 0);
           const actualTotal = bar + loadedEach * 2;
-          chip.textContent = chosen.length
-            ? `Tiap sisi: ${chosen.map((p) => p.w).join(" + ")} kg (Total ${actualTotal} kg)`
-            : `Hanya barbel kosong (${bar} kg)`;
+          chip.textContent = !rawTotal
+            ? "Isi target beban (kg)"
+            : chosen.length
+              ? `Tiap sisi: ${chosen.map((p) => p.w).join(" + ")} kg (Total ${actualTotal} kg)`
+              : `Hanya barbel kosong (${bar} kg)`;
 
           const discsHtml = chosen
             .map(
@@ -15712,16 +15715,16 @@
 
         function ecoState() {
           if (!S.eco)
-            S.eco = { monthlyBudget: 400000, membershipCost: 250000, saved: 0 };
+            S.eco = { monthlyBudget: 0, membershipCost: 0, saved: 0 };
           return S.eco;
         }
 
         function ecoR() {
           const e = ecoState();
           if ($("ecoBudget") && !$("ecoBudget").matches(":focus"))
-            $("ecoBudget").value = e.monthlyBudget;
+            $("ecoBudget").value = e.monthlyBudget ? e.monthlyBudget : "";
           if ($("ecoMember") && !$("ecoMember").matches(":focus"))
-            $("ecoMember").value = e.membershipCost;
+            $("ecoMember").value = e.membershipCost ? e.membershipCost : "";
 
           const ym =
             now.getFullYear() +
@@ -15731,21 +15734,22 @@
           for (const k in S.days) {
             if (k.startsWith(ym) && S.days[k]?.done) monthSessions++;
           }
-          const cps = Math.round(
-            (Number(e.membershipCost) || 0) / Math.max(1, monthSessions),
-          );
+          const memberCost = Number(e.membershipCost) || 0;
+          const budgetVal = Number(e.monthlyBudget) || 0;
+          const cps = memberCost
+            ? Math.round(memberCost / Math.max(1, monthSessions))
+            : 0;
           const cpsStatus =
-            monthSessions === 0
-              ? "Belum ada sesi"
-              : cps <= 25000
-                ? "Efisien ✅"
-                : cps <= 50000
-                  ? "Cukup Baik"
-                  : "Boros ⚠️";
-          const rem = Math.max(
-            0,
-            (Number(e.monthlyBudget) || 0) - (Number(e.membershipCost) || 0),
-          );
+            !memberCost
+              ? "Isi biaya membership"
+              : monthSessions === 0
+                ? "Belum ada sesi"
+                : cps <= 25000
+                  ? "Efisien ✅"
+                  : cps <= 50000
+                    ? "Cukup Baik"
+                    : "Boros ⚠️";
+          const rem = Math.max(0, budgetVal - memberCost);
 
           if ($("ecoMetrics")) {
             $("ecoMetrics").innerHTML = [
@@ -15758,8 +15762,8 @@
               ["Penghematan AI", rp(e.saved || 0), "Anti-impulsif tersimpan"],
               [
                 "Status Anggaran",
-                rem >= 150000 ? "Sehat ✓" : "Ketat ⚠️",
-                "Update otomatis",
+                !budgetVal ? "Belum diisi" : rem >= 150000 ? "Sehat ✓" : "Ketat ⚠️",
+                budgetVal ? "Update otomatis" : "Ketik budget di atas",
               ],
             ]
               .map(
@@ -15796,73 +15800,233 @@
         }
         $("lazySlider")?.addEventListener("input", lazyCalcR);
 
+        let demoInputBackup = null;
+        let demoSocialBackup = null;
+
         function loadJudgeDemoData() {
           const todayD = new Date();
+          const dStr = (off) => {
+            const dt = new Date(todayD.getTime() - off * 864e5);
+            return (
+              dt.getFullYear() +
+              "-" +
+              String(dt.getMonth() + 1).padStart(2, "0") +
+              "-" +
+              String(dt.getDate()).padStart(2, "0")
+            );
+          };
           const sampleMoves = [
-            { focus: "Dada & trisep", sets: "Bench Press 3×10 · Tricep Pushdown 3×12", w: "45" },
-            { focus: "Punggung & bisep", sets: "Lat Pulldown 3×10 · Dumbbell Curl 3×12", w: "40" },
-            { focus: "Kaki", sets: "Squat 3×8 · Leg Press 3×12", w: "70" },
-            { focus: "Bahu & perut", sets: "Shoulder Press 3×10 · Plank 3×60s", w: "30" },
+            {
+              focus: "Dada & trisep",
+              ex: [
+                { t: "Bench Press 3×10", w: "75", d: true },
+                { t: "Incline Dumbbell Press 3×10", w: "24", d: true },
+                { t: "Tricep Pushdown 3×12", w: "30", d: true },
+              ],
+            },
+            {
+              focus: "Punggung & bisep",
+              ex: [
+                { t: "Lat Pulldown 3×10", w: "60", d: true },
+                { t: "Seated Cable Row 3×12", w: "55", d: true },
+                { t: "Dumbbell Curl 3×12", w: "14", d: true },
+              ],
+            },
+            {
+              focus: "Kaki",
+              ex: [
+                { t: "Barbell Squat 4×8", w: "100", d: true },
+                { t: "Leg Press 3×12", w: "140", d: true },
+                { t: "Romanian Deadlift 3×10", w: "70", d: true },
+              ],
+            },
+            {
+              focus: "Bahu & perut",
+              ex: [
+                { t: "Overhead Press 3×10", w: "45", d: true },
+                { t: "Lateral Raise 3×15", w: "10", d: true },
+                { t: "Plank 3×60s", w: "", d: true },
+              ],
+            },
           ];
+          S.days = {};
           for (let offset = 1; offset <= 10; offset++) {
-            const d = new Date(todayD);
-            d.setDate(todayD.getDate() - offset);
-            const k =
-              d.getFullYear() +
-              "-" +
-              String(d.getMonth() + 1).padStart(2, "0") +
-              "-" +
-              String(d.getDate()).padStart(2, "0");
+            const k = dStr(offset);
             if (offset % 3 === 0) {
               S.days[k] = {
-                ...(S.days[k] || {}),
                 focus: "Istirahat",
                 done: false,
                 rest: true,
-                note: "Pemulihan otot (Demo)",
+                note: "Pemulihan otot aktif & tidur 8 jam (Demo)",
               };
             } else {
               const mv = sampleMoves[offset % sampleMoves.length];
               S.days[k] = {
-                ...(S.days[k] || {}),
                 focus: mv.focus,
-                sets: mv.sets,
-                w: mv.w,
+                ex: structuredClone(mv.ex),
                 done: true,
                 rest: false,
-                note: "Sesi contoh demo juri ✓",
+                note: "Form stabil, progres beban naik! ✓",
               };
             }
           }
           S.eco = { monthlyBudget: 450000, membershipCost: 250000, saved: 135000 };
-          const demoWishes = [
+          S.wish = [
             { t: "Whey Protein Lokal 900g", p: "185000", pr: "Krusial", got: false },
-            { t: "Lifting Straps Lokal", p: "45000", pr: "Penunjang", got: false },
+            { t: "Lifting Straps Kanvas Lokal", p: "45000", pr: "Penunjang", got: false },
             { t: "Sepatu Running Premium", p: "850000", pr: "Opsional", got: false },
           ];
-          for (const dw of demoWishes) {
-            if (!S.wish.some((x) => (x.t || "").toLowerCase() === dw.t.toLowerCase())) {
-              S.wish.push(dw);
-            }
+          S.logs = [
+            { d: dStr(21), w: "70.4" },
+            { d: dStr(14), w: "69.5" },
+            { d: dStr(7), w: "68.6" },
+            { d: dStr(0), w: "67.8" },
+          ];
+          S.pf = {
+            name: "Raka 'Besi' Pratama",
+            username: "raka_besi",
+            height: "174",
+            motto: "Nge-gym konsisten biar badan jadi & dompet nggak boncos 💪🔥",
+            goal: "Bench Press 100kg & Cut ke 65kg",
+            start: "2026-08-01",
+          };
+          S.goal = "65";
+
+          // Isi kalkulator 1RM, Piringan Barbel & Split-Cost khusus Mode Demo
+          if ($("rmW")) $("rmW").value = "80";
+          if ($("rmR")) $("rmR").value = "6";
+          if ($("plateTotal")) $("plateTotal").value = "100";
+          if ($("plateBar")) $("plateBar").value = "20";
+          if ($("splitTotal")) $("splitTotal").value = "600000";
+          if ($("splitPeople")) $("splitPeople").value = "3";
+          $("rmW")?.dispatchEvent(new Event("input"));
+          $("plateTotal")?.dispatchEvent(new Event("input"));
+          splitR();
+
+          // Isi Teman Latihan & Streak Chat Demo (hanya di memori)
+          const demoNow = Date.now();
+          const demoWorkouts = [1, 2, 4, 5, 7].map((o) => ({
+            date: dStr(o),
+            focus: sampleMoves[o % sampleMoves.length].focus,
+            exercises: [{ name: "Squat 4×8", weight: "95" }],
+          }));
+          const demoFriends = [
+            {
+              id: "demo00000000000000000001",
+              profile: {
+                id: "demo00000000000000000001",
+                name: "Bima 'Quadzilla' Putra",
+                username: "bima_quads",
+                motto: "Never skip leg day! 🦵🔥",
+                stats: { sessions: 14, streak: 6 },
+                workouts: demoWorkouts,
+              },
+              streak: { count: 6, lastAt: demoNow - 2 * 36e5, mySentToday: true, partnerSentToday: true },
+              latest: { from: "demo00000000000000000001", text: "Gas leg day sore ini bro? 🔥", at: demoNow - 2 * 36e5 },
+            },
+            {
+              id: "demo00000000000000000002",
+              profile: {
+                id: "demo00000000000000000002",
+                name: "Nadia Lift",
+                username: "nadia_lift",
+                motto: "Pelan tapi pasti, dompet tetap aman ✨",
+                stats: { sessions: 11, streak: 4 },
+                workouts: demoWorkouts.slice(0, 3),
+              },
+              streak: { count: 4, lastAt: demoNow - 5 * 36e5, mySentToday: true, partnerSentToday: false },
+              latest: { from: "demo00000000000000000002", text: "Patungan whey lokal yuk minggu ini 🤝", at: demoNow - 5 * 36e5 },
+            },
+            {
+              id: "demo00000000000000000003",
+              profile: {
+                id: "demo00000000000000000003",
+                name: "Fajar Cardio",
+                username: "fajar_run",
+                motto: "5K tiap pagi, PR tiap bulan 🏃‍♂️",
+                stats: { sessions: 9, streak: 2 },
+                workouts: demoWorkouts.slice(0, 2),
+              },
+              streak: { count: 2, lastAt: demoNow - 8 * 36e5, mySentToday: false, partnerSentToday: true },
+              latest: { from: "demo00000000000000000003", text: "Semangat nge-gym hari ini! 💪", at: demoNow - 8 * 36e5 },
+            },
+          ];
+          SOC.following = demoFriends.map(({ id, profile }) => ({ id, profile }));
+          SOC.followers = demoFriends.slice(0, 2).map(({ id, profile }) => ({ id, profile }));
+          CHAT_STATE.chats = demoFriends.map(({ id, profile, streak, latest }) => ({ id, profile, streak, latest }));
+          try {
+            renderSocialLists();
+            renderChatContacts();
+          } catch (e) {}
+
+          // Isi AI Agent Demo (Reasoning Trace + 4 Tool Calls + Human-in-the-Loop Approval Gate siap diuji)
+          const tomorrowStr = dStr(-1);
+          const demoPrompt =
+            "Lutut agak nyeri dan jadwal minggu ini padat. Tolong atur ulang latihan biar streak aman, dan prioritaskan wishlist dengan budget Rp250.000.";
+          if ($("agentPrompt")) $("agentPrompt").value = demoPrompt;
+          const demoAgentRes = {
+            isDemoPreview: true,
+            actionId: "demo_hitl_preview",
+            mode: "gemini-function-calling",
+            traceSteps: [
+              { step: 1, label: "Membaca 7 sesi latihan Raka & deteksi keluhan lutut nyeri" },
+              { step: 2, label: "Menghitung Cost-per-Session aktual (Rp35.714/sesi) & sisa budget Rp200.000" },
+              { step: 3, label: "Memetakan alternatif latihan ramah lutut & prioritas produk UMKM lokal" },
+              { step: 4, label: "Menahan eksekusi di Human-in-the-Loop Approval Gate menunggu persetujuanmu" },
+            ],
+            toolCalls: [
+              { tool: "get_workout_history", resultSummary: "7 sesi selesai · PR Squat 100 kg, Bench 75 kg" },
+              { tool: "get_budget_and_cps", resultSummary: "Budget Rp450rb · Membership Rp250rb · CPS Rp35.714" },
+              { tool: "get_wishlist_items", resultSummary: "3 barang (Whey Lokal, Straps Lokal, Sepatu Rp850rb)" },
+              { tool: "propose_hitl_plan", resultSummary: "1 adaptasi jadwal + 2 optimasi wishlist siap tinjau" },
+            ],
+            analysis:
+              "Halo Raka! Karena lutut lagi nyeri & jadwal padat, aku sarankan ganti sesi besok jadi Upper Body & Core (35 menit ramah lutut) biar streak tetap menyala. Untuk budget Rp200.000, prioritaskan Whey Protein Lokal & tunda Sepatu Running Rp850.000 supaya dompet tetap aman!",
+            proposal: {
+              scheduleChanges: [
+                {
+                  dayName: "Besok",
+                  date: tomorrowStr,
+                  beforeFocus: "Kaki (Squat Berat)",
+                  afterFocus: "Upper Body & Core · 35 Menit Ramah Lutut",
+                  reason: "Hindari beban lutut berlebih tanpa memutus streak latihan.",
+                },
+              ],
+              wishlistChanges: [
+                {
+                  action: "update",
+                  name: "Sepatu Running Premium",
+                  price: 850000,
+                  beforePriority: "Opsional",
+                  afterPriority: "Ditunda (Anti-Impulsif)",
+                  reason: "Melebihi sisa budget aman Rp200.000 bulan ini.",
+                },
+                {
+                  action: "add",
+                  name: "Resistance Band Kain Lokal (UMKM)",
+                  price: 85000,
+                  beforePriority: "Baru",
+                  afterPriority: "Krusial",
+                  reason: "Bantu pemulihan & pemanasan sendi lutut lebih hemat.",
+                },
+              ],
+              economyImpact: {
+                projectedCostPerSession: 20833,
+                estimatedSavings: 850000,
+              },
+            },
+          };
+          pendingAction = demoAgentRes;
+          if ($("agentLivePipeline")) {
+            $("agentLivePipeline").hidden = false;
+            setPipeStep(1, "done");
+            setPipeStep(2, "done");
+            setPipeStep(3, "done");
           }
-          if (!S.logs || !S.logs.length) {
-            const dStr = (off) => {
-              const dt = new Date(todayD.getTime() - off * 864e5);
-              return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
-            };
-            S.logs = [
-              { d: dStr(14), w: "68.5" },
-              { d: dStr(7), w: "67.8" },
-              { d: dStr(0), w: "67.2" },
-            ];
-          }
-          if (!S.pf) S.pf = {};
-          S.pf.name = S.pf.name || "Pejuang Gym (Demo)";
-          S.pf.height = S.pf.height || "172";
-          S.pf.bio = S.pf.bio || "Hadir dulu, hebat belakangan 💪";
-          S.goal = S.goal || "65";
-          save();
+          renderAgentResult(demoAgentRes);
+
           render();
+          plan();
           shop();
           ecoR();
           try { pfR(); } catch (e) {}
@@ -15884,13 +16048,26 @@
           if (!isDemoMode()) {
             try {
               clearTimeout(SY.t);
+              demoInputBackup = {
+                rmW: $("rmW")?.value || "",
+                rmR: $("rmR")?.value || "",
+                plateTotal: $("plateTotal")?.value || "",
+                plateBar: $("plateBar")?.value || "20",
+                splitTotal: $("splitTotal")?.value || "",
+                splitPeople: $("splitPeople")?.value || "",
+              };
+              demoSocialBackup = {
+                following: structuredClone(SOC.following || []),
+                followers: structuredClone(SOC.followers || []),
+                chats: structuredClone(CHAT_STATE.chats || []),
+              };
               localStorage.setItem("ilovegym.userBackup", JSON.stringify(S));
               localStorage.setItem("ilovegym.demoActive", "1");
               S = structuredClone(S);
             } catch (e) {}
             loadJudgeDemoData();
             syncDemoBtn();
-            toast("✨ Mode Demo aktif! Data aslimu aman & tidak disentuh.");
+            toast("✨ Mode Demo aktif (Profil Raka 'Besi')! Data aslimu aman.");
           } else {
             try {
               const raw =
@@ -15906,240 +16083,63 @@
             } catch (e) {
               S = structuredClone(DEF);
             }
-            refreshAll();
-            ecoR();
-            syncDemoBtn();
-            toast("Mode Demo dimatikan — data aslimu kembali utuh ✓");
-          }
-        }
-        $("demoToggleBtn")?.addEventListener("click", toggleDemoMode);
-        syncDemoBtn();
-
-        function downloadWrappedCard() {
-          const canvas = document.createElement("canvas");
-          canvas.width = 900;
-          canvas.height = 1125;
-          const ctx = canvas.getContext("2d");
-          if (!ctx) return;
-
-          const cs = getComputedStyle(document.documentElement);
-          const bgHex = (cs.getPropertyValue("--bg") || "#090c12").trim();
-          const accentHex = (cs.getPropertyValue("--forest") || "#f59e0b").trim();
-          const sunHex = (cs.getPropertyValue("--sun") || "#fde047").trim();
-
-          const grad = ctx.createLinearGradient(0, 0, 900, 1125);
-          grad.addColorStop(0, bgHex);
-          grad.addColorStop(0.55, "#111827");
-          grad.addColorStop(1, "#090c12");
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, 900, 1125);
-
-          const glow = ctx.createRadialGradient(740, 160, 20, 740, 160, 420);
-          glow.addColorStop(0, accentHex + "44");
-          glow.addColorStop(1, "transparent");
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, 900, 1125);
-
-          ctx.strokeStyle = "rgba(255,255,255,0.12)";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(42, 42, 816, 1041, 36);
-          ctx.stroke();
-
-          ctx.fillStyle = sunHex;
-          ctx.font = "700 22px system-ui, sans-serif";
-          ctx.fillText("iLOVEGYM · GYM & BUDGET WRAPPED", 86, 118);
-
-          const uname = (S.profile && S.profile.name) || "Pejuang Gym";
-          ctx.fillStyle = "#ffffff";
-          ctx.font = "800 54px system-ui, sans-serif";
-          ctx.fillText(uname.slice(0, 22), 86, 190);
-
-          ctx.fillStyle = "rgba(255,255,255,0.68)";
-          ctx.font = "500 24px system-ui, sans-serif";
-          ctx.fillText("Konsisten di gym, cerdas jaga dompet.", 86, 232);
-
-          const ym =
-            now.getFullYear() +
-            "-" +
-            String(now.getMonth() + 1).padStart(2, "0");
-          let monthSessions = 0;
-          for (const k in S.days) {
-            if (k.startsWith(ym) && S.days[k]?.done) monthSessions++;
-          }
-          const e = ecoState();
-          const cps = Math.round((Number(e.membershipCost) || 0) / Math.max(1, monthSessions));
-          const cards = [
-            ["🔥 STREAK LATIHAN", `${streak()} Hari`, "Jaga ritme mingguan"],
-            ["🏋️ SESI BULAN INI", `${monthSessions} Sesi`, "Hadir dulu, hebat belakangan"],
-            ["💰 COST-PER-SESSION", rp(cps), "Makin rajin makin murah"],
-            ["🛡️ PENGHEMATAN AI", rp(e.saved || 0), "Anti belanja impulsif"],
-          ];
-          cards.forEach(([lbl, val, sub], idx) => {
-            const col = idx % 2;
-            const row = Math.floor(idx / 2);
-            const x = 86 + col * 372;
-            const y = 300 + row * 255;
-            ctx.fillStyle = "rgba(255,255,255,0.045)";
-            ctx.strokeStyle = "rgba(255,255,255,0.12)";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.roundRect(x, y, 344, 222, 26);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = sunHex;
-            ctx.font = "700 18px system-ui, sans-serif";
-            ctx.fillText(lbl, x + 26, y + 48);
-
-            ctx.fillStyle = "#ffffff";
-            ctx.font = "800 42px system-ui, sans-serif";
-            ctx.fillText(val, x + 26, y + 122);
-
-            ctx.fillStyle = "rgba(255,255,255,0.6)";
-            ctx.font = "500 18px system-ui, sans-serif";
-            ctx.fillText(sub, x + 26, y + 178);
-          });
-
-          ctx.fillStyle = "rgba(255,255,255,0.05)";
-          ctx.beginPath();
-          ctx.roundRect(86, 845, 728, 120, 24);
-          ctx.fill();
-          ctx.fillStyle = "#ffffff";
-          ctx.font = "700 24px system-ui, sans-serif";
-          ctx.fillText("“Setiap kali hadir di gym, badan menang & dompet aman.”", 116, 905);
-          ctx.fillStyle = sunHex;
-          ctx.font = "600 18px system-ui, sans-serif";
-          ctx.fillText("Dibuat dengan AI Coach & Smart Budget Agent", 116, 940);
-
-          ctx.fillStyle = "rgba(255,255,255,0.55)";
-          ctx.font = "700 20px system-ui, sans-serif";
-          ctx.fillText("i♥gym · Tim ANAK GEN Z · Tech League 2026", 86, 1036);
-
-          const a = document.createElement("a");
-          a.download = "ilovegym-wrapped.png";
-          a.href = canvas.toDataURL("image/png");
-          a.click();
-          toast("📸 Kartu Gym & Budget Wrapped berhasil diunduh!");
-        }
-        $("wrappedBtn")?.addEventListener("click", downloadWrappedCard);
-
-        function umkmR() {
-          const box = $("umkmCatalog");
-          if (!box) return;
-          box.innerHTML = UMKM_LIST.map(
-            (u, i) => `
-            <div class="umkm-card">
-              <div>
-                <b>${esc(u.name)}</b>
-                <small>${rp(u.price)} · ${esc(u.note)}</small>
-              </div>
-              <button type="button" class="btn ghost" data-umkm-add="${i}" style="min-height:36px;padding:6px 12px;font-size:12px">+ Wishlist</button>
-            </div>`,
-          ).join("");
-          box.querySelectorAll("[data-umkm-add]").forEach((btn) => {
-            btn.onclick = () => {
-              const item = UMKM_LIST[+btn.dataset.umkmAdd];
-              S.wish.push({
-                t: item.name,
-                p: String(item.price),
-                pr: item.pr,
-                got: false,
-              });
-              save();
-              shop();
-              ecoR();
-              toast(`${item.name} ditambahkan ke Smart Wishlist!`);
+            // Kembalikan input kalkulator & split-cost ke kondisi asli
+            const ib = demoInputBackup || {
+              rmW: "",
+              rmR: "",
+              plateTotal: "",
+              plateBar: "20",
+              splitTotal: "",
+              splitPeople: "",
             };
-          });
-        }
+            if ($("rmW")) $("rmW").value = ib.rmW;
+            if ($("rmR")) $("rmR").value = ib.rmR;
+            if ($("plateTotal")) $("plateTotal").value = ib.plateTotal;
+            if ($("plateBar")) $("plateBar").value = ib.plateBar;
+            if ($("splitTotal")) $("splitTotal").value = ib.splitTotal;
+            if ($("splitPeople")) $("splitPeople").value = ib.splitPeople;
+            $("rmW")?.dispatchEvent(new Event("input"));
+            $("plateTotal")?.dispatchEvent(new Event("input"));
+            splitR();
 
-        function splitR() {
-          const tot = Number($("splitTotal")?.value || 0);
-          const ppl = Math.max(2, Number($("splitPeople")?.value || 2));
-          if ($("splitOut"))
-            $("splitOut").textContent = rp(Math.round(tot / ppl));
-        }
-
-        $("ecoBudget")?.addEventListener("input", () => {
-          ecoState().monthlyBudget = Number($("ecoBudget").value || 0);
-          save();
-          ecoR();
-        });
-        $("ecoMember")?.addEventListener("input", () => {
-          ecoState().membershipCost = Number($("ecoMember").value || 0);
-          save();
-          ecoR();
-        });
-        $("splitTotal")?.addEventListener("input", splitR);
-        $("splitPeople")?.addEventListener("input", splitR);
-
-        // AI Agent Client Controller
-        let pendingAction = null;
-        let agentImageData = "";
-
-        $("agentPhoto")?.addEventListener("change", (ev) => {
-          const f = ev.target.files && ev.target.files[0];
-          if (!f) return;
-          shrink(f, 560, (src) => {
-            agentImageData = src;
-            if ($("agentImgThumb")) $("agentImgThumb").src = src;
-            if ($("agentImgPreview")) {
-              $("agentImgPreview").hidden = false;
-              $("agentImgPreview").style.display = "flex";
+            // Kembalikan Teman & Streak Chat ke kondisi asli
+            if (demoSocialBackup) {
+              SOC.following = demoSocialBackup.following;
+              SOC.followers = demoSocialBackup.followers;
+              CHAT_STATE.chats = demoSocialBackup.chats;
+            } else {
+              SOC.following = [];
+              SOC.followers = [];
+              CHAT_STATE.chats = [];
             }
-          });
-          ev.target.value = "";
-        });
-        $("agentImgClear")?.addEventListener("click", () => {
-          agentImageData = "";
-          if ($("agentImgPreview")) {
-            $("agentImgPreview").hidden = true;
-            $("agentImgPreview").style.display = "none";
-          }
-        });
+            try {
+              renderSocialLists();
+              renderChatContacts();
+              if (SY.uid) {
+                refreshSocial();
+                refreshChatList();
+              }
+            } catch (e) {}
 
-        document.querySelectorAll("[data-ag-preset]").forEach((btn) => {
-          btn.onclick = () => {
-            if ($("agentPrompt")) $("agentPrompt").value = btn.dataset.agPreset;
-            $("agentForm")?.requestSubmit();
-          };
-        });
+            // Bersihkan preview AI Agent demo
+            pendingAction = null;
+            if ($("agentPrompt")) $("agentPrompt").value = "";
+            if ($("agentWorkspace")) $("agentWorkspace").hidden = true;
+            if ($("agentLivePipeline")) $("agentLivePipeline").hidden = true;
+            if ($("agentModeChip")) $("agentModeChip").textContent = "Mode: Siap";
 
-        function renderAgentResult(res) {
-          $("agentWorkspace").hidden = false;
-          $("agentModeChip").textContent =
-            res.mode === "gemini-function-calling"
-              ? "Engine: Gemini Tool Calling ✓"
-              : "Engine: Agentic Planner";
-
-          $("agentTrace").innerHTML = (res.traceSteps || [])
-            .map(
-              (st) => `
-              <div class="ag-step">
-                <span class="ag-step-badge">STEP ${st.step}</span>
-                <div>${esc(st.label)}</div>
-              </div>`,
-            )
-            .join("");
-
-          $("agentTools").innerHTML = (res.toolCalls || [])
-            .map(
-              (tc) => `
-              <div class="ag-tool">
-                <code>${esc(tc.tool)}()</code>
-                <span>${esc(tc.resultSummary)}</span>
-              </div>`,
-            )
-            .join("");
-
-          $("agentAnalysis").textContent = res.analysis || "";
-
-          const p = res.proposal || {};
-          const diffs = [];
-          for (const sc of p.scheduleChanges || []) {
-            diffs.push(`
-              <div class="ag-diff">
+            // Kembalikan input kalkulator & split-cost ke kondisi asli
+            const ib = demoInputBackup || {
+              rmW: "",
+              rmR: "",
+              plateTotal: "",
+              plateBar: "20",
+              splitTotal: "",
+              splitPeople: "",
+            };
+            if ($("rmW")) $("rmW").value = ib.rmW;
+            if ($("rmR")) $("rmR").value = ib.rmR;
+            if ($("plateTotal")) $("plateTotal").value = ib.plateTotal;
                 <b>📅 Jadwal ${esc(sc.dayName || "")} (${esc(sc.date)})</b><br>
                 <span class="before">${esc(sc.beforeFocus)}</span> → <span class="after">${esc(sc.afterFocus)}</span><br>
                 <small style="color:var(--mute)">${esc(sc.reason || "")}</small>
@@ -16242,18 +16242,20 @@
           const btn = $("agentApproveBtn");
           btn.disabled = true;
           try {
-            const r = await fetch("/api/agent", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                op: "approve",
-                uid: SY.uid || null,
-                actionId: pendingAction.actionId,
-                proposal: pendingAction.proposal,
-              }),
-            });
-            const j = await r.json();
-            if (!r.ok) throw new Error(j.error || "Gagal menerapkan perubahan");
+            if (!pendingAction.isDemoPreview) {
+              const r = await fetch("/api/agent", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  op: "approve",
+                  uid: SY.uid || null,
+                  actionId: pendingAction.actionId,
+                  proposal: pendingAction.proposal,
+                }),
+              });
+              const j = await r.json();
+              if (!r.ok) throw new Error(j.error || "Gagal menerapkan perubahan");
+            }
 
             const p = pendingAction.proposal || {};
             for (const sc of p.scheduleChanges || []) {
