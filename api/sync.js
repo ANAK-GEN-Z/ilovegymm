@@ -73,6 +73,28 @@ module.exports = async (req, res) => {
       });
     }
 
+    if (b.op === "visit") {
+      const vid =
+        typeof b.vid === "string" && /^[a-z0-9_-]{8,36}$/i.test(b.vid)
+          ? b.vid
+          : "anon_" + Math.random().toString(36).slice(2, 10);
+      const wibNow = new Date(Date.now() + 7 * 3600000);
+      const dayStr = wibNow.toISOString().slice(0, 10);
+      const dayKey = "stats:visitors:day:" + dayStr;
+      const totalKey = "stats:visits:total";
+      const cmds = [
+        ["SADD", dayKey, vid],
+        ["EXPIRE", dayKey, 259200],
+        ["SCARD", dayKey],
+      ];
+      if (b.countTotal) cmds.push(["INCR", totalKey]);
+      else cmds.push(["GET", totalKey]);
+      const resArr = await redis(cmds);
+      const todayCount = Number(resArr[2] || 1);
+      const totalCount = Math.max(todayCount, Number(resArr[3] || todayCount));
+      return res.json({ today: todayCount, total: totalCount, day: dayStr });
+    }
+
     if (!validUid(uid))
       return res.status(400).json({ error: "Kode tidak valid" });
 

@@ -7509,7 +7509,7 @@
       }
       .story-contrast {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
         margin: 16px 0;
       }
@@ -8259,16 +8259,32 @@
           font-size: 12.5px;
         }
       }
-      /* Timer istirahat mode fokus & notifikasi selesai */
+      /* Timer istirahat mode fokus, mode layar penuh & notifikasi selesai */
       #tp {
-        min-width: 230px;
+        min-width: 236px;
         text-align: center;
+      }
+      .tp-top-btns {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        z-index: 2;
+      }
+      #tpFullBtn,
+      #tpClose {
+        position: static !important;
+        width: 28px !important;
+        height: 28px !important;
+        font-size: 13px !important;
       }
       .tp-ring {
         position: relative;
-        width: 132px;
-        height: 132px;
-        margin: 4px auto 10px;
+        width: 130px;
+        height: 130px;
+        margin: 8px auto 8px;
         display: grid;
         place-items: center;
       }
@@ -8298,7 +8314,6 @@
         z-index: 1;
         display: grid;
         place-items: center;
-        gap: 2px;
       }
       .tp-center #tt {
         margin: 0 !important;
@@ -8306,10 +8321,19 @@
         line-height: 1 !important;
         letter-spacing: 0.02em;
       }
-      .tp-center small {
-        font-size: 10px;
+      #tpState {
+        display: inline-block;
+        margin: 0 auto 10px;
+        padding: 4px 12px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--line);
+        font-size: clamp(11px, 2.6vw, 12.5px);
+        line-height: 1.3;
         color: var(--mute);
         font-weight: 600;
+        max-width: 100%;
+        white-space: nowrap;
       }
       #tp.is-running .tp-ring {
         transform: scale(1.04);
@@ -8318,14 +8342,75 @@
       #tp.is-running #tpr {
         display: none !important;
       }
-      #tp.is-running .tp-center small {
+      #tp.is-running #tpState {
         color: var(--sun);
+        border-color: var(--line-hi);
+        background: color-mix(in srgb, var(--forest) 14%, transparent);
       }
       #tp.is-done .tp-prog {
         stroke: #22c55e;
       }
       #tp.is-done #tpr {
         display: none !important;
+      }
+      #tp.is-done #tpState {
+        color: #86efac;
+        border-color: rgba(74, 222, 128, 0.45);
+      }
+      /* Mode Satu Web Full untuk Timer Istirahat */
+      #tp.is-fullscreen {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 98 !important;
+        width: 100vw !important;
+        max-width: none !important;
+        height: 100dvh !important;
+        margin: 0 !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        padding: 28px 20px !important;
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        background:
+          radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--forest) 20%, transparent), transparent 62%),
+          rgba(7, 9, 13, 0.96) !important;
+        -webkit-backdrop-filter: blur(22px);
+        backdrop-filter: blur(22px);
+      }
+      #tp.is-fullscreen .tp-top-btns {
+        top: calc(16px + env(safe-area-inset-top, 0px));
+        right: 16px;
+        gap: 10px;
+      }
+      #tp.is-fullscreen #tpFullBtn,
+      #tp.is-fullscreen #tpClose {
+        width: 38px !important;
+        height: 38px !important;
+        font-size: 16px !important;
+      }
+      #tp.is-fullscreen .tp-ring {
+        width: clamp(210px, 54vw, 270px) !important;
+        height: clamp(210px, 54vw, 270px) !important;
+        margin: 0 auto 6px !important;
+      }
+      #tp.is-fullscreen .tp-center #tt {
+        font-size: clamp(46px, 12vw, 66px) !important;
+      }
+      #tp.is-fullscreen #tpState {
+        font-size: clamp(13.5px, 3vw, 16px) !important;
+        padding: 6px 16px !important;
+      }
+      #tp.is-fullscreen #tpDoneAlert {
+        max-width: 360px;
+        padding: 12px 16px;
+      }
+      #tp.is-fullscreen #tpActions .btn {
+        min-height: 44px;
+        padding: 10px 22px;
+        font-size: 14px;
       }
       #tpDoneAlert {
         margin: 0 0 10px;
@@ -8535,14 +8620,55 @@
         display: none !important;
       }
       @media (max-width: 720px) {
+        body.tm-chat-open {
+          overflow: hidden !important;
+        }
         body.tm-panel-open #nav {
           display: none !important;
         }
         body.tm-panel-open #tm {
           bottom: 10px !important;
         }
-        body.tm-panel-open #aiFloatPanel {
-          max-height: min(68dvh, calc(100dvh - 24px)) !important;
+        #aiFloatPanel:not([hidden]) {
+          position: fixed !important;
+          left: 0 !important;
+          right: 0 !important;
+          top: var(--vv-top, 0px) !important;
+          height: var(--vv-h, 100dvh) !important;
+          width: 100% !important;
+          max-width: none !important;
+          max-height: none !important;
+          border-radius: 0 !important;
+          border: 0 !important;
+          z-index: 97 !important;
+          animation: none !important;
+        }
+        #aiFloatPanel .af-head {
+          padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px !important;
+        }
+        #aiFloatPanel .af-chips {
+          padding: 8px 12px !important;
+        }
+        #aiFloatPanel .af-msgs {
+          padding: 12px 14px !important;
+        }
+        #aiFloatPanel .af-msg {
+          font-size: 13.5px !important;
+          line-height: 1.55 !important;
+          padding: 10px 13px !important;
+        }
+        #aiFloatPanel .af-form {
+          padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+        }
+        #aiFloatPanel .af-form input {
+          min-height: 42px !important;
+          font-size: 16px !important;
+          padding: 8px 14px !important;
+        }
+        #aiFloatPanel .af-form button {
+          min-height: 42px !important;
+          padding: 0 16px !important;
+          font-size: 14px !important;
         }
       }
       /* Riwayat Chat AI (Coach Mochi) */
@@ -8795,6 +8921,282 @@
           width: 100%;
         }
       }
+      /* Poles Panduan (scroll penuh), Notifikasi Toast elegan, Barbel, Ritme, Profil & Wishlist */
+      dialog#guideDialog[open] {
+        display: flex !important;
+        flex-direction: column !important;
+        max-height: 88dvh !important;
+        overflow: hidden !important;
+      }
+      #guideDialog .gm-hero,
+      #guideDialog .gm-tabs,
+      #guideDialog .gm-foot {
+        flex-shrink: 0 !important;
+      }
+      #guideDialog .gm-body {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 24px !important;
+      }
+      .toast {
+        background: rgba(14, 19, 27, 0.95) !important;
+        color: #f8fafc !important;
+        border: 1px solid var(--line-hi) !important;
+        border-left: 3px solid var(--forest) !important;
+        border-radius: 16px !important;
+        padding: 11px 16px !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        box-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.85), 0 0 24px -12px var(--glow) !important;
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+      }
+      .calc-box select,
+      .calc-box input {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+      }
+      @media (max-width: 720px) {
+        .toast {
+          top: calc(74px + env(safe-area-inset-top, 0px)) !important;
+          bottom: auto !important;
+          width: max-content !important;
+          max-width: calc(100vw - 28px) !important;
+          font-size: 12.5px !important;
+          padding: 9px 14px !important;
+        }
+        /* Ritme Minggu Ini lebih rapi di HP */
+        #weekStripCard .ws-head {
+          flex-direction: column !important;
+          align-items: stretch !important;
+          gap: 8px !important;
+        }
+        #weekStripCard .ws-head h3,
+        #weekStripCard .ws-title {
+          font-size: 16px !important;
+          white-space: nowrap;
+        }
+        #weekStripCard .ws-head-right {
+          width: 100%;
+          justify-content: space-between !important;
+        }
+        #weekStripCard .ws-grid {
+          gap: 5px !important;
+        }
+        #weekStripCard .ws-actions {
+          display: grid !important;
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 6px !important;
+        }
+        #weekStripCard .ws-act {
+          width: 100%;
+          justify-content: center;
+          font-size: 11px !important;
+          padding: 8px 6px !important;
+        }
+        /* Profil hero card lebih modern & seimbang di HP */
+        .profile-top {
+          display: flex !important;
+          flex-direction: column !important;
+          align-items: center !important;
+          text-align: center !important;
+          gap: 12px !important;
+          padding: 18px 14px !important;
+        }
+        .profile-top #pav .av,
+        .profile-top #pav img {
+          width: 76px !important;
+          height: 76px !important;
+          border: 2px solid var(--forest) !important;
+          box-shadow: 0 0 22px -6px var(--glow) !important;
+        }
+        .profile-main {
+          width: 100% !important;
+          align-items: center !important;
+        }
+        .profile-name-row {
+          justify-content: center !important;
+        }
+        .profile-counts {
+          display: grid !important;
+          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+          gap: 6px !important;
+          width: 100% !important;
+        }
+        .profile-count {
+          padding: 9px 4px !important;
+          text-align: center !important;
+          border-radius: 14px !important;
+        }
+        .profile-count b {
+          font-size: 17px !important;
+        }
+        .profile-count span {
+          font-size: 10px !important;
+        }
+        .profile-bio,
+        .profile-goal {
+          text-align: center !important;
+        }
+        /* Smart Wishlist tidak terpotong 1 kata per baris */
+        #sl .item {
+          flex-wrap: wrap !important;
+          gap: 6px 8px !important;
+          padding: 10px 12px !important;
+        }
+        #sl .item .t {
+          flex: 1 1 140px !important;
+          min-width: 0 !important;
+          font-size: 13px !important;
+          line-height: 1.35 !important;
+        }
+        /* Footer links 2 kolom rapi di HP agar teks tidak kepotong */
+        footer.ft .ft-links {
+          display: grid !important;
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 6px !important;
+        }
+        footer.ft .ft-links button {
+          text-align: left !important;
+          padding: 6px 10px !important;
+          font-size: 11px !important;
+        }
+      }
+      /* Perbaikan jarak tombol Buka progres & badge pengunjung real-time */
+      .profile-activity-summary {
+        margin-top: 14px !important;
+      }
+      .ft-meta-badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .ft-visitors {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 99px;
+        border: 1px solid var(--line-hi);
+        background: color-mix(in srgb, var(--forest) 12%, transparent);
+        color: var(--ink);
+        font-size: 10.5px;
+        font-weight: 700;
+      }
+      .ft-live-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #22c55e;
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+        animation: livePulse 2s infinite;
+      }
+      @keyframes livePulse {
+        0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+        70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+      }
+      /* Header responsif rapi di HP, tablet & laptop (termasuk tombol Demo) */
+      header .header-actions {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 6px !important;
+        flex-shrink: 0 !important;
+        flex-wrap: nowrap !important;
+      }
+      header .header-actions button {
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+      @media (min-width: 1120px) {
+        header {
+          gap: 8px 10px !important;
+          padding: 8px 14px !important;
+        }
+        header .logo {
+          font-size: 25px !important;
+          flex-shrink: 0 !important;
+        }
+        header #nav {
+          gap: 2px !important;
+          padding: 4px !important;
+          flex-shrink: 1 !important;
+          min-width: 0 !important;
+        }
+        header #nav > button,
+        header #activityToggle {
+          padding: 6px 9px !important;
+          font-size: 12px !important;
+          gap: 4px !important;
+          white-space: nowrap !important;
+        }
+        header .header-actions {
+          gap: 5px !important;
+        }
+        header .palette-pill,
+        header .guide-pill {
+          min-height: 34px !important;
+          padding: 5px 10px !important;
+          font-size: 11.5px !important;
+          gap: 5px !important;
+        }
+        header .palette-pill .pp-label {
+          display: none !important;
+        }
+      }
+      @media (min-width: 1280px) {
+        header .palette-pill .pp-label {
+          display: inline !important;
+        }
+        header #nav > button,
+        header #activityToggle {
+          padding: 7px 10px !important;
+          font-size: 12.5px !important;
+        }
+      }
+      @media (max-width: 720px) {
+        header {
+          flex-wrap: nowrap !important;
+          justify-content: space-between !important;
+          align-items: center !important;
+          gap: 6px !important;
+          padding: 8px 10px !important;
+        }
+        header .logo {
+          font-size: 22px !important;
+          padding: 0 2px !important;
+          flex-shrink: 0 !important;
+        }
+        header .header-actions {
+          gap: 5px !important;
+          margin-left: auto !important;
+        }
+        header .palette-pill {
+          width: 32px !important;
+          height: 32px !important;
+          min-height: 32px !important;
+          padding: 0 !important;
+          justify-content: center !important;
+        }
+        header .palette-pill .pp-label {
+          display: none !important;
+        }
+        header .guide-pill {
+          min-height: 32px !important;
+          padding: 5px 9px !important;
+          font-size: 11px !important;
+          gap: 4px !important;
+        }
+        header .guide-pill .gp-dot {
+          display: none !important;
+        }
+      }
     </style>
   </head>
   <body>
@@ -8811,6 +9213,15 @@
           >
             <span class="palette-swatch" aria-hidden="true"></span>
             <span class="pp-label" id="paletteLabel">Volt Gym</span>
+          </button>
+          <button
+            type="button"
+            class="guide-pill"
+            id="demoToggleBtn"
+            aria-label="Aktifkan atau matikan Mode Demo"
+            title="Mode Demo 1-Klik (aman, data asli di-backup)"
+          >
+            <span>✨ Demo</span>
           </button>
           <button
             type="button"
@@ -9403,12 +9814,7 @@
                 <span class="ag-cap">🛡️ Approval Gate Teruji</span>
               </div>
             </div>
-            <div class="row" style="gap:8px;align-items:center">
-              <button type="button" class="demo-pill" id="demoJudgeBtn" title="Isi data contoh instan untuk mencoba semua fitur">
-                ✨ Isi Data Demo Juri
-              </button>
-              <span class="chip" id="agentModeChip">Mode: Siap</span>
-            </div>
+            <span class="chip" id="agentModeChip">Mode: Siap</span>
           </div>
 
           <div class="ag-presets">
@@ -9575,37 +9981,54 @@
       <section id="cerita">
         <div class="card">
           <div class="story-hero">
-            <span class="gm-kicker">TIM ANAK GEN Z · TECH LEAGUE 2026</span>
+            <span class="gm-kicker">TIM ANAK GEN Z · TECH LEAGUE GDGoC IPB 2026</span>
             <h2>Setiap Kali Bolos Gym, Bukan Cuma Badan yang Kalah—Dompet Juga Bocor.</h2>
             <p
               class="sub"
-              style="margin: 0; max-width: 66ch; font-size: 14.5px"
+              style="margin: 0; max-width: 68ch; font-size: 14.5px"
             >
-              Kami membangun iLovegym dari satu masalah nyata yang sering dialami
-              Gen Z: FOMO dan semangat di awal bulan bikin pengeluaran
-              membengkak, tapi saat malas datang, uang membership dan suplemen
-              terbuang tanpa hasil.
+              Kami membangun iLovegym bukan sekadar untuk mengikuti kompetisi
+              Tech League 2026, melainkan karena kami peduli dengan teman-teman
+              di sekitar kami. Kami ingin melihat kalian semua berhasil
+              membangun badan yang bugar, atletis, dan berotot secara
+              konsisten—bukan justru berakhir dengan otot yang gagal terbentuk
+              karena latihan terputus di tengah jalan dan tabungan terkuras
+              sia-sia.
             </p>
           </div>
 
           <div class="story-contrast">
             <div class="story-pill-card is-warn">
-              <b>🔥 Minggu 1: FOMO Teman &amp; Semangat Awal Bulan</b>
+              <b>🔥 Minggu 1: Antusiasme &amp; Euforia Awal Bulan</b>
               <p class="sub" style="margin: 0">
-                Lihat teman upload story gym langsung ikut FOMO. Baru gajian
-                atau terima uang saku—langsung daftar membership ratusan ribu,
-                beli whey protein, sepatu baru, dan strap biar nggak kalah gaya.
+                Baru gajian atau terima uang saku, motivasi langsung memuncak.
+                Rasanya ingin langsung totalitas: daftar membership bulanan,
+                stok whey protein, hingga beli perlengkapan baru agar siap
+                membentuk badan atletis impian.
               </p>
             </div>
             <div
               class="story-pill-card is-warn"
-              style="border-color: rgba(239, 68, 68, 0.32)"
+              style="border-color: rgba(250, 204, 21, 0.35)"
             >
-              <b>💸 Minggu 3: Malas &amp; Dompet Kena Imbas</b>
+              <b>⚡ Minggu 2: Badan Pegal &amp; Jadwal Mulai Bentrok</b>
               <p class="sub" style="margin: 0">
-                Begitu tren mereda dan tugas numpuk, rasa malas mulai menang.
-                Akhirnya bolos, iuran gym tetap jalan meski cuma datang 3
-                kali—uang habis tanpa hasil yang terasa!
+                Fase euforia mulai mereda. Otot terasa pegal dan lelah setelah
+                latihan awal, sementara tugas kuliah atau pekerjaan mulai
+                menumpuk. Di titik ini, jadwal latihan mulai berantakan dan
+                sering ditunda-tunda.
+              </p>
+            </div>
+            <div
+              class="story-pill-card is-warn"
+              style="border-color: rgba(239, 68, 68, 0.35)"
+            >
+              <b>💸 Minggu 3: Kehilangan Ritme &amp; Dompet Kena Imbas</b>
+              <p class="sub" style="margin: 0">
+                Karena sudah terlanjur bolong di minggu sebelumnya, rasa malas
+                pun menang. Membership tetap berjalan meski hanya terpakai tiga
+                kali—uang habis tanpa sisa, dan otot pun gagal berkembang
+                seperti harapan awal.
               </p>
             </div>
           </div>
@@ -9614,20 +10037,21 @@
             <div class="story-step">
               <div class="story-num">01</div>
               <div>
-                <h4>Berhenti ikut-ikutan FOMO, ubah jadi konsistensi nyata</h4>
+                <h4>Ubah antusiasme sesaat menjadi progres otot yang nyata</h4>
                 <p class="sub" style="margin: 0">
-                  Ikut gym karena ajakan atau FOMO teman itu wajar sebagai
-                  pemicu awal. Masalahnya, tanpa sistem pendamping yang jelas,
-                  FOMO cepat padam—yang tersisa cuma penyesalan karena uang
-                  membership, suplemen, dan perlengkapan mahal terbuang percuma.
+                  Bermimpi punya badan berotot, proporsional, dan atletis adalah
+                  awal yang hebat. Namun tanpa panduan latihan yang adaptif,
+                  semangat itu mudah patah saat badan mulai lelah—menyisakan
+                  otot yang gagal terbentuk dan biaya membership yang terbuang
+                  percuma.
                 </p>
                 <p
                   class="sub"
                   style="margin: 8px 0 0; color: var(--ink) !important"
                 >
-                  <b>Karena itu kami ciptakan iLovegym:</b> bukan cuma pengingat
-                  latihan, tapi sistem yang mengubah semangat FOMO sesaat
-                  menjadi kebiasaan sehat sekaligus menjaga dompetmu tetap aman.
+                  <b>Karena itu kami merancang iLovegym:</b> sistem yang menjaga
+                  konsistensi latihan dan pola pemulihanmu agar pembentukan otot
+                  berjalan lebih efektif, terukur, dan tetap aman bagi dompetmu.
                 </p>
               </div>
             </div>
@@ -9635,15 +10059,16 @@
             <div class="story-step">
               <div class="story-num">02</div>
               <div>
-                <h4>Asisten AI yang mengerti jadwal padat &amp; isi dompet</h4>
+                <h4>Asisten AI yang mengerti kondisi fisik &amp; isi dompet</h4>
                 <p class="sub" style="margin: 0">
-                  Aplikasi catatan biasa cuma diam menunggu diisi. Di iLovegym,
-                  <b>AI Coach &amp; Smart Budget</b> membaca kondisi nyatamu:
-                  kalau jadwal lagi padat atau lutut nyeri, jadwal otomatis
-                  disesuaikan agar streak tidak putus. Kalau budget suplemen
-                  menipis, AI menghitung <i>Cost-per-Session</i>, menahan
-                  belanja impulsif, dan merekomendasikan produk UMKM lokal yang
-                  jauh lebih masuk akal.
+                  Aplikasi pencatat biasa hanya diam menunggu diisi. Di
+                  iLovegym, <b>AI Coach &amp; Smart Budget</b> membaca kondisi
+                  nyatamu: saat jadwal sedang padat atau lutut dan otot terasa
+                  nyeri, porsi latihan otomatis disesuaikan agar badan tetap
+                  aktif tanpa risiko cedera. Saat anggaran suplemen menipis, AI
+                  menghitung <i>Cost-per-Session</i>, mengerem belanja impulsif,
+                  dan merekomendasikan alternatif produk UMKM lokal yang jauh
+                  lebih ramah di kantong.
                 </p>
               </div>
             </div>
@@ -9651,13 +10076,15 @@
             <div class="story-step">
               <div class="story-num">03</div>
               <div>
-                <h4>AI bantu merencanakan, kamu tetap pegang kendali</h4>
+                <h4>AI bantu merencanakan, kamu tetap pegang kendali penuh</h4>
                 <p class="sub" style="margin: 0">
-                  Kami sengaja memasang <i>Human-in-the-Loop Approval Gate</i>.
-                  AI tidak pernah diizinkan mengubah jadwal atau prioritas
-                  belanjamu secara diam-diam. Semua usulan ditampilkan
-                  perbandingannya dulu—kalau cocok tinggal klik <b>Setujui</b>,
-                  kalau kurang pas bisa langsung ditolak.
+                  Kami merancang <i>Human-in-the-Loop Approval Gate</i> agar AI
+                  tidak pernah mengubah jadwal latihan maupun alokasi belanjamu
+                  secara sepihak. Setiap rekomendasi penyesuaian beban latihan
+                  atau anggaran akan ditampilkan perbandingannya terlebih
+                  dahulu—jika dirasa pas dengan kondisi tubuh dan dompetmu,
+                  tinggal klik <b>Setujui</b>; jika tidak, kamu bebas menolaknya
+                  kapan saja.
                 </p>
               </div>
             </div>
@@ -9712,7 +10139,6 @@
               </p>
             </div>
             <div class="row" style="gap:6px">
-              <button type="button" class="demo-pill" id="demoJudgeBtnEco">✨ Data Demo</button>
               <button type="button" class="demo-pill" id="wrappedBtn">📸 Unduh Gym Wrapped (PNG)</button>
             </div>
           </div>
@@ -9998,7 +10424,13 @@
               anggaran fitness tetap sehat. Satu hari, satu centang, sampai jadi
               kebiasaan.
             </p>
-            <span class="ft-sync" id="ftSync"></span>
+            <div class="ft-meta-badges">
+              <span class="ft-sync" id="ftSync"></span>
+              <span class="ft-visitors" id="ftVisitors" title="Statistik pengunjung real-time (Upstash Redis · WIB)">
+                <i class="ft-live-dot" aria-hidden="true"></i>
+                <span id="ftVisitorsText">Memuat pengunjung…</span>
+              </span>
+            </div>
           </div>
           <nav class="ft-col" aria-label="Navigasi footer">
             <p class="ft-label">Jelajahi</p>
@@ -10564,7 +10996,10 @@
         </form>
       </div>
       <div id="tp" hidden>
-        <button type="button" class="cd-icon" id="tpClose" aria-label="Tutup timer" title="Tutup">✕</button>
+        <div class="tp-top-btns">
+          <button type="button" class="cd-icon" id="tpFullBtn" aria-label="Mode layar penuh" title="Mode layar penuh">⛶</button>
+          <button type="button" class="cd-icon" id="tpClose" aria-label="Tutup timer" title="Tutup">✕</button>
+        </div>
         <div class="tp-ring" id="tpRing">
           <svg viewBox="0 0 120 120" aria-hidden="true">
             <circle class="tp-track" cx="60" cy="60" r="52" />
@@ -10572,9 +11007,9 @@
           </svg>
           <div class="tp-center">
             <b id="tt">01:00</b>
-            <small id="tpState">Siap istirahat</small>
           </div>
         </div>
+        <small id="tpState">Siap istirahat</small>
         <div id="tpDoneAlert" hidden>
           <b>✨ Istirahat Selesai!</b>
           <small>Otot sudah pulih—gas set berikutnya dengan form terbaik 💪</small>
@@ -10693,15 +11128,24 @@
         rem: { on: false, time: "17:00" },
         social: { publicId: "", share: false },
       };
+      const isDemoMode = () => localStorage.getItem("ilovegym.demoActive") === "1";
       let S;
       try {
-        S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(K) || "{}"));
+        // Setiap buka/refresh halaman, selalu mulai dengan data asli (bukan nyangkut di Mode Demo)
+        if (localStorage.getItem("ilovegym.demoActive") === "1") {
+          const bk = localStorage.getItem("ilovegym.userBackup");
+          if (bk) localStorage.setItem(K, bk);
+          localStorage.removeItem("ilovegym.demoActive");
+          localStorage.removeItem("ilovegym.userBackup");
+        }
+        S = Object.assign(structuredClone(DEF), JSON.parse(localStorage.getItem(K) || "{}"));
       } catch (e) {
         S = structuredClone(DEF);
       }
       S.social = Object.assign({ publicId: "", share: false }, S.social || {});
       let READY = false;
       const save = () => {
+        if (isDemoMode()) return true;
         if (READY) S._ts = Date.now();
         try {
           localStorage.setItem(K, JSON.stringify(S));
@@ -11199,7 +11643,10 @@
       });
       $("profileEditButton").onclick = () => showProfilePane("edit", true);
       $("profileEditMobile").onclick = () => showProfilePane("edit", true);
-      $("profileProgressButton").onclick = () => show("progres");
+      $("profileProgressButton").onclick = () => {
+        show("progres");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
       async function profileShare() {
         if (!SY.uid) {
           toast("Hubungkan akun dulu di tab Akun, lalu coba lagi.");
@@ -13784,7 +14231,7 @@
         loadPublicProfile(S.social.publicId);
       };
       function syncSoon() {
-        if (!SY.uid) return;
+        if (!SY.uid || isDemoMode()) return;
         clearTimeout(SY.t);
         SY.t = setTimeout(() => (SY.busy ? syncSoon() : pushNow()), 6000);
       }
@@ -13813,6 +14260,7 @@
         $("soff").hidden = !on;
         $("scode").hidden = on;
         $("sgen").hidden = on;
+        if ($("sdemo")) $("sdemo").hidden = on;
         $("shareToggle").checked = sharing;
         $("shareToggle").disabled = !on;
         $("shareLink").hidden = !on || !sharing || !S.social.publicId;
@@ -13863,7 +14311,7 @@
         } catch (e) {}
       }
       async function pushNow() {
-        if (!SY.uid || SY.busy) return;
+        if (!SY.uid || SY.busy || isDemoMode()) return;
         SY.busy = true;
         clearTimeout(SY.t);
         setSt("Menyimpan ke cloud…");
@@ -13928,7 +14376,7 @@
         SY.busy = false;
       }
       async function pullNow(first) {
-        if (!SY.uid || SY.busy) return;
+        if (!SY.uid || SY.busy || isDemoMode()) return;
         SY.busy = true;
         setSt("Mengecek cloud…");
         try {
@@ -13983,6 +14431,11 @@
           .match(/.{4}/g)
           .join("-");
       };
+      $("sdemo")?.addEventListener("click", () => {
+        if ($("scode")) $("scode").value = "demo-juri-tl26-2027";
+        $("scon")?.click();
+        toast("Menghubungkan ke Akun Demo Juri (demo-juri-tl26-2027) ✨");
+      });
       $("scon").onclick = async () => {
         if (SY.uid) {
           pullNow(false).then(refreshSocial);
@@ -15392,23 +15845,75 @@
               S.wish.push(dw);
             }
           }
-          if (!S.wt || !S.wt.length) {
-            S.wt = [
-              { d: key(new Date(todayD.getTime() - 14 * 864e5)), k: "68.5" },
-              { d: key(new Date(todayD.getTime() - 7 * 864e5)), k: "67.8" },
-              { d: key(todayD), k: "67.2" },
+          if (!S.logs || !S.logs.length) {
+            const dStr = (off) => {
+              const dt = new Date(todayD.getTime() - off * 864e5);
+              return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+            };
+            S.logs = [
+              { d: dStr(14), w: "68.5" },
+              { d: dStr(7), w: "67.8" },
+              { d: dStr(0), w: "67.2" },
             ];
           }
-          if (!S.profile) S.profile = {};
-          if (!S.profile.name) S.profile.name = "Pejuang Gym (Demo)";
+          if (!S.pf) S.pf = {};
+          S.pf.name = S.pf.name || "Pejuang Gym (Demo)";
+          S.pf.height = S.pf.height || "172";
+          S.pf.bio = S.pf.bio || "Hadir dulu, hebat belakangan 💪";
+          S.goal = S.goal || "65";
           save();
           render();
           shop();
           ecoR();
-          toast("✨ Data demo juri aktif! Cost-per-Session & AI Agent siap diuji.");
+          try { pfR(); } catch (e) {}
         }
-        $("demoJudgeBtn")?.addEventListener("click", loadJudgeDemoData);
-        $("demoJudgeBtnEco")?.addEventListener("click", loadJudgeDemoData);
+
+        function syncDemoBtn() {
+          const btn = $("demoToggleBtn");
+          if (!btn) return;
+          const on = isDemoMode();
+          btn.innerHTML = on ? "<span>✕ Keluar</span>" : "<span>✨ Demo</span>";
+          btn.title = on
+            ? "Keluar dari Mode Demo & kembali ke data aslimu"
+            : "Mode Demo 1-Klik (aman, data aslimu tidak berubah)";
+          btn.style.borderColor = on ? "var(--sun)" : "";
+          btn.style.background = on ? "color-mix(in srgb, var(--forest) 22%, transparent)" : "";
+        }
+
+        function toggleDemoMode() {
+          if (!isDemoMode()) {
+            try {
+              clearTimeout(SY.t);
+              localStorage.setItem("ilovegym.userBackup", JSON.stringify(S));
+              localStorage.setItem("ilovegym.demoActive", "1");
+              S = structuredClone(S);
+            } catch (e) {}
+            loadJudgeDemoData();
+            syncDemoBtn();
+            toast("✨ Mode Demo aktif! Data aslimu aman & tidak disentuh.");
+          } else {
+            try {
+              const raw =
+                localStorage.getItem("ilovegym.userBackup") ||
+                localStorage.getItem(K);
+              localStorage.removeItem("ilovegym.demoActive");
+              localStorage.removeItem("ilovegym.userBackup");
+              S = raw
+                ? Object.assign(structuredClone(DEF), JSON.parse(raw))
+                : structuredClone(DEF);
+              S.social = Object.assign({ publicId: "", share: false }, S.social || {});
+              localStorage.setItem(K, JSON.stringify(S));
+            } catch (e) {
+              S = structuredClone(DEF);
+            }
+            refreshAll();
+            ecoR();
+            syncDemoBtn();
+            toast("Mode Demo dimatikan — data aslimu kembali utuh ✓");
+          }
+        }
+        $("demoToggleBtn")?.addEventListener("click", toggleDemoMode);
+        syncDemoBtn();
 
         function downloadWrappedCard() {
           const canvas = document.createElement("canvas");
@@ -16015,9 +16520,41 @@
         });
         renderFloatChat();
 
+        function syncVisualViewport() {
+          if (!afPanel || afPanel.hidden) return;
+          const vv = window.visualViewport;
+          if (vv && window.innerWidth <= 720) {
+            afPanel.style.setProperty("--vv-h", Math.round(vv.height) + "px");
+            afPanel.style.setProperty("--vv-top", Math.round(vv.offsetTop) + "px");
+            if (afMsgs) afMsgs.scrollTop = afMsgs.scrollHeight;
+          } else {
+            afPanel.style.removeProperty("--vv-h");
+            afPanel.style.removeProperty("--vv-top");
+          }
+        }
+        window.visualViewport?.addEventListener("resize", syncVisualViewport);
+        window.visualViewport?.addEventListener("scroll", syncVisualViewport);
+
+        function setTimerFullscreen(full) {
+          const tp = $("tp");
+          if (!tp) return;
+          tp.classList.toggle("is-fullscreen", !!full);
+          if ($("tpFullBtn")) {
+            $("tpFullBtn").textContent = full ? "↙" : "⛶";
+            $("tpFullBtn").title = full ? "Kembali ke mode biasa" : "Mode layar penuh";
+          }
+        }
+        $("tpFullBtn")?.addEventListener("click", () => {
+          setTimerFullscreen(!$("tp")?.classList.contains("is-fullscreen"));
+        });
+
         function syncTmBodyState() {
-          const open = (afPanel && !afPanel.hidden) || ($("tp") && !$("tp").hidden);
-          document.body.classList.toggle("tm-panel-open", !!open);
+          const chatOpen = !!(afPanel && !afPanel.hidden);
+          const timerOpen = !!($("tp") && !$("tp").hidden);
+          document.body.classList.toggle("tm-panel-open", chatOpen || timerOpen);
+          document.body.classList.toggle("tm-chat-open", chatOpen);
+          if (!timerOpen) setTimerFullscreen(false);
+          if (chatOpen) syncVisualViewport();
         }
         function toggleAiFloat(open) {
           if (!afPanel || !afBtn) return;
@@ -16025,8 +16562,11 @@
           afBtn.setAttribute("aria-expanded", String(open));
           if (open) {
             $("tp").hidden = true;
+            setTimerFullscreen(false);
             renderFloatChat();
-            setTimeout(() => $("aiFloatInput")?.focus(), 80);
+            if (window.innerWidth > 720) {
+              setTimeout(() => $("aiFloatInput")?.focus(), 80);
+            }
           }
           syncTmBodyState();
         }
@@ -16034,6 +16574,7 @@
         $("aiFloatClose")?.addEventListener("click", () => toggleAiFloat(false));
         $("tpClose")?.addEventListener("click", () => {
           $("tp").hidden = true;
+          setTimerFullscreen(false);
           syncTmBodyState();
         });
         $("tb")?.addEventListener("click", () => {
@@ -16051,7 +16592,7 @@
               afBtn?.setAttribute("aria-expanded", "false");
               changed = true;
             }
-            if ($("tp") && !$("tp").hidden) {
+            if ($("tp") && !$("tp").hidden && !$("tp").classList.contains("is-fullscreen")) {
               $("tp").hidden = true;
               changed = true;
             }
@@ -16060,6 +16601,10 @@
         });
         document.addEventListener("keydown", (ev) => {
           if (ev.key === "Escape") {
+            if ($("tp")?.classList.contains("is-fullscreen")) {
+              setTimerFullscreen(false);
+              return;
+            }
             if (afPanel && !afPanel.hidden) toggleAiFloat(false);
             if ($("tp") && !$("tp").hidden) {
               $("tp").hidden = true;
@@ -16157,6 +16702,7 @@
           }
         });
       })();
+
       document.querySelectorAll("#brandHome, .ft-logo").forEach((el) => {
         el.style.cursor = "pointer";
         el.setAttribute("role", "button");
@@ -16174,7 +16720,7 @@
         });
       });
 
-      /* Perlindungan Self-XSS di Console, Anti-Clickjacking & Signature Tim */
+      /* Signature santai di Console & anti-iframe */
       (() => {
         try {
           if (window.top !== window.self) {
@@ -16183,22 +16729,47 @@
         } catch (e) {}
         try {
           console.log(
-            "%c🐼 i♥gym — Built by Tim ANAK GEN Z",
-            "background:linear-gradient(135deg,#a3e635,#22c55e);color:#090c12;font-size:18px;font-weight:900;padding:8px 14px;border-radius:10px",
+            "%c i♥gym · ANAK GEN Z ",
+            "background:linear-gradient(135deg,#a3e635,#22c55e);color:#090c12;font-size:16px;font-weight:800;padding:6px 12px;border-radius:8px",
           );
           console.log(
-            "%cHalo, juri / developer yang lagi ngintip Console! 👀✨\n\nWebsite ini diracik dari masalah nyata Gen Z: awal bulan FOMO bayar gym & beli suplemen, minggu ke-2 malas datang dan dompet ikut bocor.\n\n👥 Tim ANAK GEN Z (Tech League GDGoC IPB 2026/27):\n• Mahsan          → Backend, Upstash Redis & AI Agent (Tool Calling + HITL)\n• Yasser Sungkar  → Frontend, UI/UX & Multi-Theme Responsive\n• M Sahel Fadillah→ Digital Economy Research, QA & Pitch\n\n💬 Semboyan kami: \"Hadir dulu, hebat belakangan — badan sehat, dompet selamat!\"",
-            "color:#e2e8f0;font-size:12.5px;line-height:1.6",
-          );
-          console.log(
-            "%c🛡️ BERHENTI! (ANTI-HACKER SELF-XSS)",
-            "color:#ef4444;font-size:20px;font-weight:900;margin-top:6px",
-          );
-          console.log(
-            "%cJangan pernah paste skrip dari orang asing di sini ya! Kode berbahaya bisa mencuri Kode Rahasia Sync dan data latihanmu.\n🔒 Proteksi Aktif: CSP Strict · HSTS · Rate Limiter · Prompt-Injection Guard · HITL Gate",
-            "color:#a3e635;font-size:12px;line-height:1.5;font-weight:600",
+            "%cWih, ketahuan lagi ngintip Console nih 👀\n\nWebsite ini dibuat bareng-bareng oleh Tim ANAK GEN Z — ada Mahsan yang ngurusin bagian server, database, dan AI; Yasser Sungkar yang meracik tampilan & UI/UX; serta M Sahel Fadillah di bagian riset, ide fitur, dan uji coba.\n\nBanyak yang bersemangat daftar gym di awal bulan karena ikut-ikutan teman alias FOMO, tapi berhenti di tengah jalan dan merugi secara finansial. iLovegym hadir sebagai asisten pintar yang menggabungkan jadwal latihan terukur dengan pengelolaan anggaran fitness agar kamu tetap konsisten tanpa menguras kantong.\n\nSilakan lihat-lihat santai ya, tapi jangan asal paste kode dari orang nggak dikenal di sini supaya data dan kode sinkronmu tetap aman. Stay strong & keep lifting! 💪",
+            "color:#e2e8f0;font-size:12.5px;line-height:1.65",
           );
         } catch (e) {}
+      })();
+
+      /* Statistik Pengunjung Harian Real-Time (Upstash Redis · WIB) */
+      (async () => {
+        const el = $("ftVisitorsText");
+        if (!el) return;
+        try {
+          let vid = localStorage.getItem("ilovegym.vid");
+          if (!vid) {
+            vid =
+              "v_" +
+              Date.now().toString(36) +
+              "_" +
+              Math.random().toString(36).slice(2, 9);
+            localStorage.setItem("ilovegym.vid", vid);
+          }
+          const alreadyPinged = sessionStorage.getItem("ilovegym.visitPinged") === "1";
+          const r = await fetch("/api/sync", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              op: "visit",
+              vid,
+              countTotal: !alreadyPinged,
+            }),
+          });
+          if (!r.ok) throw new Error("offline");
+          const j = await r.json();
+          if (!alreadyPinged) sessionStorage.setItem("ilovegym.visitPinged", "1");
+          el.textContent = `${Number(j.today || 1).toLocaleString("id-ID")} pengunjung hari ini · ${Number(j.total || 1).toLocaleString("id-ID")} total`;
+        } catch (e) {
+          el.textContent = "Mode lokal · 1 pengunjung aktif";
+        }
       })();
     </script>
   </body>
